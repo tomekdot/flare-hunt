@@ -6,7 +6,7 @@ to the worker, which stores it durably in D1.
 
 ## 1. What is already deployed
 
-- Worker: `https://flare-hunt.tomekdot-goalmas.workers.dev`
+- Worker: `https://flare-hunt.tomekdot.workers.dev`
 - Manialink page:
   `https://gist.githubusercontent.com/tomekdot/87c9be54e1ccdef8c4bb8cf9d16ae60b/raw/flare.xml`
 - Storage: Cloudflare D1 `flare-hunt-db` (survives worker redeploys)
@@ -63,7 +63,7 @@ between players except the worker's database.
 ## 6. Checking results
 
 ```
-https://flare-hunt.tomekdot-goalmas.workers.dev/board?quest=1
+https://flare-hunt.tomekdot.workers.dev/board?quest=1
 ```
 
 returns `{"quest":1,"rows":[{"login":"...","points":N}]}`.

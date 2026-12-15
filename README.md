@@ -3,7 +3,7 @@
 Durable backend + manialink for a "find the flare" quest in ManiaPlanet maps,
 loaded from a MediaTracker clip.
 
-- Worker: https://flare-hunt.tomekdot-goalmas.workers.dev
+- Worker: https://flare-hunt.tomekdot.workers.dev
 - Storage: Cloudflare D1 (`flare-hunt-db`), a SQLite database separate from
   the worker. Redeploying or rewriting the worker never touches the data, so
   claims recorded now stay readable years later.
@@ -23,7 +23,7 @@ loaded from a MediaTracker clip.
 
 1. Put a MediaTracker trigger where the flare should be.
 2. On trigger, open the Manialink block with
-   `https://flare-hunt.tomekdot-goalmas.workers.dev/flare.xml?quest=1&claim=3`
+   `https://flare-hunt.tomekdot.workers.dev/flare.xml?quest=1&claim=3`
    (one `claim` number per flare).
 3. The page script reads `LocalUser.Login` and calls `/claim`, so the player who
    actually triggered the flare gets the point - the URL alone carries no
