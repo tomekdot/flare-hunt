@@ -64,10 +64,17 @@ function tooFast(key, minMs) {
   return false;
 }
 
-function limited(request, login) {
-  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
-  if (tooFast('ip|' + ip, 100)) return true;
-  return tooFast('login|' + login, 500);
+// Claims are idempotent, so the only gate they need is per login. The old
+// per-IP gate rejected the second player behind one router (a whole LAN party
+// shares one public address) and the trigger never retried, so that claim was
+// simply lost. Reads (/next) are cheap SELECTs and stay ungated for the same
+// reason: 20 players polling at map start must all get an answer.
+function claimLimited(login) {
+  return tooFast('claim|' + login, 100);
+}
+
+function helloLimited(login) {
+  return tooFast('hello|' + login, 2000);
 }
 
 // djb2: small, stable, good enough to shuffle tokens.
@@ -196,11 +203,25 @@ function nextTextLine(nx, count, elapsed) {
     asciiField(nx.label, 18) + mmss(elapsed);
 }
 
-// top(3) leader(16) leaderTime(5)
-function boardTextLine(rows) {
+// top(3) leader(16) leaderTime(5) [rank(2) points(2)]
+// The rank/points suffix is optional, so a panel cached from an older deploy
+// still reads the first 24 characters correctly.
+function boardTextLine(rows, mine) {
   const top = rows.length ? rows[0] : null;
-  return padNum(rows.length, 3) + asciiField(top ? top.name : '--', 16, '--') +
+  const line = padNum(rows.length, 3) + asciiField(top ? top.name : '--', 16, '--') +
     (top && top.durationMs > 0 ? mmss(top.durationMs / 1000) : '--:--');
+  return mine ? line + padNum(mine.rank, 2) + padNum(mine.points, 2) : line;
+}
+
+// Where this player stands in the current round (points only, ties share a
+// position). Shown in the panel as "YOU #3/12".
+async function myRank(env, quest, round, login) {
+  const row = await env.DB.prepare(
+    'SELECT s.points AS points, (SELECT COUNT(*) FROM scores s2 ' +
+    'WHERE s2.quest = ?1 AND s2.round = ?2 AND s2.points > s.points) + 1 AS rank ' +
+    'FROM scores s WHERE s.quest = ?1 AND s.round = ?2 AND s.login = ?3'
+  ).bind(quest, round, login).first();
+  return row ? { rank: row.rank, points: row.points } : null;
 }
 
 export default {
@@ -221,6 +242,8 @@ export default {
         '/next?...&format=text            fixed-width line for the panel\n' +
         '/board?quest=1                   JSON leaderboard with completion time\n' +
         '/board?quest=1&format=text       fixed-width leader line\n' +
+        '/labels?quest=1                  JSON flare hints (token -> label)\n' +
+        '/labels?quest=1&key=...&set=1:Tunnel,2:Bridge   name the flares\n' +
         '/reset?quest=1&key=...           clear the current round\n' +
         '\nround: ' + round + '\n'
       );
@@ -239,7 +262,7 @@ export default {
       if (token < 1 || token > 200) return new Response('bad request: token', { status: 400 });
       // Silent by default: nothing is drawn over the car. ?panel=1 adds a slim
       // top banner that hides itself after the claim answer. ?game=tm2020
-      // switches to the Trackmania 2020 user lookup (UserMgr.MainUser).
+      // switches to the Trackmania 2020 user lookup (UserMgr).
       const silent = url.searchParams.get('panel') !== '1';
       const game = url.searchParams.get('game') === 'tm2020' ? 'tm2020' : 'mp4';
       const xml = silent ? silentClaimPage(url.origin, quest, token, game) : claimBanner(url.origin, quest, token, game);
@@ -266,7 +289,7 @@ export default {
       const token = parseInt(url.searchParams.get('token') || '0', 10) || 0;
       const login = clean(url.searchParams.get('login'));
       if (token < 1 || token > 200 || !login) return new Response('bad request', { status: 400 });
-      if (limited(request, login)) return new Response('slow down', { status: 429 });
+      if (claimLimited(login)) return new Response('slow down', { status: 429 });
       const q = await env.DB.prepare('SELECT expected FROM quests WHERE quest = ?1').bind(quest).first();
       const expected = q && q.expected ? q.expected : 0;
       if (expected > 0 && token > expected) return new Response('bad request: token', { status: 400 });
@@ -277,8 +300,13 @@ export default {
       ).bind(quest, round, token, login, now).run();
       let scored = 0;
       if (ins.meta && ins.meta.changes > 0) {
+        // The run clock starts at the first flare of the round, not when the
+        // player first opened the map: someone who idled in the server for an
+        // hour before hunting must not carry that hour into the ranking.
         await env.DB.prepare(
-          'UPDATE scores SET points = points + 1, updated_at = ?4 WHERE quest = ?1 AND round = ?2 AND login = ?3'
+          'UPDATE scores SET points = points + 1, updated_at = ?4, ' +
+          'started_at = CASE WHEN points = 0 THEN ?4 ELSE started_at END ' +
+          'WHERE quest = ?1 AND round = ?2 AND login = ?3'
         ).bind(quest, round, login, now).run();
         // Finish the round for this player when the whole set is collected.
         if (expected > 0) {
@@ -295,7 +323,6 @@ export default {
     if (p === '/next') {
       const login = clean(url.searchParams.get('login'));
       if (!login) return new Response('bad request', { status: 400 });
-      if (limited(request, login)) return new Response('slow down', { status: 429 });
       const count = Math.max(1, Math.min(200, parseInt(url.searchParams.get('count') || '10', 10) || 10));
       const now = Math.floor(Date.now() / 1000);
       await ensureQuest(env, quest, count);
@@ -310,22 +337,60 @@ export default {
         const elapsed = sc ? (sc.completed_at > 0 ? sc.completed_at - sc.started_at : now - sc.started_at) : 0;
         return textLine(nextTextLine(nx, count, elapsed));
       }
-      return json({ quest, round, login, count, ...nx });
+      return json({ quest, round, login, count, ...nx, labels });
     }
 
     if (p === '/hello') {
       const login = clean(url.searchParams.get('login'));
       if (!login) return new Response('bad request', { status: 400 });
-      if (limited(request, login)) return new Response('slow down', { status: 429 });
+      if (helloLimited(login)) return new Response('slow down', { status: 429 });
       await touchScore(env, quest, round, login, Math.floor(Date.now() / 1000), cleanName(url.searchParams.get('name')));
       return new Response('hello ' + login);
     }
 
     if (p === '/board') {
       const rows = await boardRows(env, quest, round);
-      if (url.searchParams.get('format') === 'text') return textLine(boardTextLine(rows));
+      if (url.searchParams.get('format') === 'text') {
+        // The panel sends its login so the line can also say where that player
+        // stands ("YOU #3/12"); the suffix is optional and appended at the end.
+        const login = clean(url.searchParams.get('login'));
+        const mine = login ? await myRank(env, quest, round, login) : null;
+        return textLine(boardTextLine(rows, mine));
+      }
       const labels = await labelsFor(env, quest);
       return json({ quest, round, rows, labels });
+    }
+
+    if (p === '/labels') {
+      // Flare hints without SQL: ?set=1:Under the bridge,2:Tunnel. The map
+      // author names the flares once, /next then shows "NEXT #3 UNDER THE
+      // BRIDGE" for every player. Reads are open, writes need RESET_TOKEN.
+      const setRaw = url.searchParams.get('set');
+      const clear = url.searchParams.get('clear') === '1';
+      if (setRaw === null && !clear) return json({ quest, labels: await labelsFor(env, quest) });
+      const given = url.searchParams.get('key') || '';
+      const secret = env.RESET_TOKEN || '';
+      if (!secret || given !== secret) return new Response('forbidden', { status: 403 });
+      if (clear) {
+        await env.DB.prepare('DELETE FROM token_labels WHERE quest = ?1').bind(quest).run();
+        return json({ quest, labels: {} });
+      }
+      let saved = 0;
+      for (const pair of String(setRaw).split(/[;,]/)) {
+        const i = pair.indexOf(':');
+        if (i < 1) continue;
+        const token = parseInt(pair.slice(0, i), 10);
+        if (!(token >= 1 && token <= 200)) continue;
+        // Stored ASCII and short: it goes into the 18-char field of /next.
+        const label = asciiField(pair.slice(i + 1), 18).trim();
+        if (!label) continue;
+        await env.DB.prepare(
+          'INSERT INTO token_labels (quest, token, label) VALUES (?1, ?2, ?3) ' +
+          'ON CONFLICT(quest, token) DO UPDATE SET label = excluded.label'
+        ).bind(quest, token, label).run();
+        saved += 1;
+      }
+      return json({ quest, saved, labels: await labelsFor(env, quest) });
     }
 
     if (p === '/reset') {

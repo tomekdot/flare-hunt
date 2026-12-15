@@ -88,6 +88,9 @@ main() {
   declare Integer TopCount = 0;
   declare Text Leader = "";
   declare Text LeaderTime = "";
+  declare Text MyRank = "";
+  declare Text FinishTime = "";
+  declare Boolean Finished = False;
   declare Real Pulse = 0.0;
   declare Real Wave2 = 0.0;
   declare Real Ping = 0.0;
@@ -104,7 +107,7 @@ main() {
   while (True) {
     // LocalUser can be a Null object (editor preview, early pages), so the
     // lookup fragment never dereferences it blindly. TM2020 also tries
-    // UserMgr.MainUser; MP4 uses LocalUser only.
+    // UserMgr; MP4 uses LocalUser only.
 {{USER_LOOKUP}}
     if (Nick == "") Nick = Login;
     HasLogin = (Login != "");
@@ -136,7 +139,10 @@ main() {
           Done = TL::ToInteger(TL::SubText(Line, 3, 3));
           Total = TL::ToInteger(TL::SubText(Line, 6, 3));
           FlareName = TL::Trim(TL::SubText(Line, 9, 18));
+          // Server-side run time (first flare to last flare in this round).
+          FinishTime = TL::SubText(Line, 27, 5);
           if (NextToken > 0) {
+            Finished = False;
             if (FlareName == "") {
               TargetLabel.Value = "NEXT #" ^ TL::ToText(NextToken);
             } else {
@@ -144,6 +150,11 @@ main() {
             }
           } else {
             TargetLabel.Value = "ALL FLARES FOUND";
+            Finished = True;
+            if (FinishTime != "00:00") {
+              FlashLabel.Value = "FINISHED  " ^ FinishTime;
+              FlashUntil = 0;
+            }
           }
           ProgressLabel.Value = TL::ToText(Done) ^ "/" ^ TL::ToText(Total);
           if (LastDone >= 0 && Done > LastDone) {
@@ -157,7 +168,7 @@ main() {
       }
       if (HasLogin && NextReq == Null && BoardReq == Null && (Now - LastBoard) >= 10000) {
         LastBoard = Now;
-        BoardReq = Http.CreateGet("{{API}}/board?quest={{QUEST}}&format=text", False);
+        BoardReq = Http.CreateGet("{{API}}/board?quest={{QUEST}}&login=" ^ TL::URLEncode(Login) ^ "&format=text", False);
       }
       if (BoardReq != Null && BoardReq.IsCompleted) {
         if (BoardReq.StatusCode == 200 && TL::Length(BoardReq.Result) >= 24) {
@@ -166,7 +177,15 @@ main() {
           Leader = TL::Trim(TL::SubText(BLine, 3, 16));
           LeaderTime = TL::SubText(BLine, 19, 5);
           LeaderLabel.Value = "LEADER " ^ Leader ^ "  " ^ LeaderTime;
-          FieldLabel.Value = "TOP " ^ TL::ToText(TopCount);
+          // The rank suffix is optional: a page cached before this deploy
+          // simply does not get it.
+          MyRank = "";
+          if (TL::Length(BLine) >= 28) MyRank = TL::Trim(TL::SubText(BLine, 24, 2));
+          if (MyRank != "" && TL::ToInteger(MyRank) > 0) {
+            FieldLabel.Value = "YOU #" ^ TL::ToText(TL::ToInteger(MyRank)) ^ "/" ^ TL::ToText(TopCount);
+          } else {
+            FieldLabel.Value = "TOP " ^ TL::ToText(TopCount);
+          }
         }
         Http.Destroy(BoardReq);
         BoardReq = Null;
@@ -176,6 +195,10 @@ main() {
     if (FlashUntil > 0 && Now >= FlashUntil) {
       FlashLabel.Value = "FIND THE YELLOW FLARE";
       FlashUntil = 0;
+    }
+    if (Finished) {
+      // Keep the finish time on screen instead of the generic hint.
+      FlashLabel.Value = "FINISHED  " ^ FinishTime;
     }
 
     // Run timer from the moment this panel opened: it ticks every frame and

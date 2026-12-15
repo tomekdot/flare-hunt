@@ -39,7 +39,7 @@ polls `/next` every 2 s and `/board` every 10 s, so it updates itself when a
 flare is claimed.
 
 In Trackmania 2020 add `&game=tm2020` to every manialink URL: the page then
-uses `UserMgr.MainUser` when `LocalUser` is Null. ManiaPlanet 4 needs no extra
+uses `UserMgr.MainUserWebServicesInfo` when `LocalUser` is Null. ManiaPlanet 4 needs no extra
 parameter.
 
 ## 3. In the map editor (MediaTracker)
@@ -66,12 +66,25 @@ Trigger clips (one per flare):
 The old `<worker>/flare.xml?quest=1&claim=N` URL still works, but it is the full
 panel, so use it only for the main clip, not for triggers.
 
-## 4. Triggers
+## 4. Triggers and hints
 
 Place one trigger at each flare location. The trigger position is the only
-"location" the system knows: the token number in the URL maps to it. If you
-want the board to show a name instead of a number, extend the worker with a
-`token -> label` table.
+"location" the system knows: the token number in the URL maps to it.
+
+To show a hint instead of a bare number, name the flares once (no SQL, needs
+the `RESET_TOKEN` secret):
+
+```
+<worker>/labels?quest=1&key=YOUR_RESET_TOKEN&set=1:Under the bridge,2:Tunnel,3:Rooftop
+```
+
+The panel then shows `NEXT #3  ROOFTOP` for every player. `GET
+<worker>/labels?quest=1` reads the names back, `&clear=1` removes them. Labels
+are ASCII and cut to 18 characters (the field width in the panel).
+
+The trigger page retries a failed claim twice on its own, so a busy server
+moment does not cost a flare. Claims are gated per login, never per IP, so
+several players behind one router can all claim.
 
 ## 5. On a server
 
@@ -99,6 +112,10 @@ A token can be claimed only once per player (`INSERT OR IGNORE` on
 
 ## 7. Troubleshooting
 
+- `Invalid access to parameter (Null object or elem not found in array) :
+  LocalUser` in the game log: the page was loaded without `&game=tm2020` in
+  Trackmania 2020. Add the parameter to the panel URL and to every trigger
+  clip URL. ManiaPlanet 4 must NOT use it.
 - Old panel still shown: append `&v=N` (a new number) to the URL; the game
   caches manialinks by URL even when the worker sends `no-store`.
 - A `FLARE #N` box stays over the car: the trigger clip has **Block without

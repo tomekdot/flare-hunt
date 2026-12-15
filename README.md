@@ -11,12 +11,16 @@ Cloudflare D1.
 ## What you get
 
 - One compact yellow-glass panel at the top of the screen: next flare,
-  progress (`2/10`), run time, leader and a `CLAIMED! +N` flash.
-- Trigger clips that claim a flare silently. Nothing is drawn over the car.
+  progress (`2/10`), run time, leader, your own rank and a `CLAIMED! +N` flash.
+- Flare hints: name a flare once (`/labels`) and every player sees
+  `NEXT #3  UNDER THE BRIDGE`.
+- Trigger clips that claim a flare silently, with a retry so a busy moment or
+  a shared IP cannot eat the claim. Nothing is drawn over the car.
 - Durable D1 storage keyed by round: redeploying the worker never touches the
   data, and old rounds stay readable.
 - Daily rounds (configurable with `ROUND_HOURS`) with the same flare order for
-  every player in a round, so times are comparable.
+  every player in a round, so times are comparable. The clock starts at the
+  first flare you find, so idling in the server does not ruin your time.
 
 ## Host your own worker
 
@@ -59,8 +63,17 @@ wrangler dev --local
    keep the clip short (~1.5 s).
 3. `quest` separates hunts (one number per map), `count` is the number of
    flares, `token` is `1..count`.
-4. If the game still shows an old page, append `&v=2` (or a new number): the
+4. Optional: name the flares so the panel shows a hint instead of a number
+   (no SQL, one request, needs your `RESET_TOKEN` secret):
+   `https://YOUR-WORKER/labels?quest=1&key=YOUR_RESET_TOKEN&set=1:Under the bridge,2:Tunnel,3:Rooftop`
+   `GET /labels?quest=1` reads the names back. Labels are stored as ASCII,
+   max 18 characters (that is the field width in the panel).
+5. If the game still shows an old page, append `&v=2` (or a new number): the
    game caches manialinks by URL.
+
+In Trackmania 2020 every manialink URL needs `&game=tm2020`, including the
+trigger clips. Without it the page uses the ManiaPlanet 4 lookup and the
+script stops with `Invalid access to parameter ... LocalUser`.
 
 The panel polls `/next` every 2 s and `/board` every 10 s, so claims made by
 the triggers show up on the panel within a couple of seconds.
@@ -68,7 +81,7 @@ the triggers show up on the panel within a couple of seconds.
 ## Trackmania 2020
 
 Append `&game=tm2020` to the manialink URLs. In that mode the page uses
-`UserMgr.MainUser` (`Login` / `DisplayName`) because `LocalUser` can be a Null
+`UserMgr.MainUserWebServicesInfo` (`Login` / `DisplayName`) because `LocalUser` can be a Null
 object in TM2020 contexts. ManiaPlanet 4 keeps the plain `LocalUser` lookup.
 If the game gives the page no profile at all, the panel shows `NO PROFILE`
 instead of crashing.
@@ -93,6 +106,9 @@ instead of crashing.
 | `/next?...&format=text` | Fixed-width line the panel parses |
 | `/board?quest=1` | JSON leaderboard with completion time |
 | `/board?quest=1&format=text` | Fixed-width leader line |
+| `/board?quest=1&format=text&login=X` | Same line plus `rank` and `points` at the end |
+| `/labels?quest=1` | JSON flare hints (`token -> label`) |
+| `/labels?quest=1&key=SECRET&set=1:Tunnel,2:Bridge` | Name the flares (needs `RESET_TOKEN`) |
 | `/hello?quest=1&login=X` | Records that a player viewed the board |
 | `/hud?quest=1&login=X&count=10` | One-line HUD text |
 
@@ -100,9 +116,12 @@ instead of crashing.
 
 - A claim is idempotent (`INSERT OR IGNORE` on `quest, round, token, login`),
   so a repeated trigger cannot double-score.
+- Claims are throttled per login only, never per IP: a LAN party shares one
+  public address, and the old per-IP gate silently dropped the second player's
+  claim. The trigger pages also retry a failed claim twice.
 - A token must be between `1` and `count`; out-of-range claims are rejected.
-- Write endpoints have a best-effort in-memory throttle per IP and per login.
-  Workers scale across isolates, so treat it as a damper, not a hard quota.
+- Writes are damped by a best-effort in-memory throttle. Workers scale across
+  isolates, so treat it as a damper, not a hard quota.
 - There is no account system: anyone who knows your worker URL can read
   `/board` and claim for their own login. For a private event, use your own
   deployment and share the URL only with your players.

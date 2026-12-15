@@ -1,8 +1,8 @@
     Login = "";
     Nick = "";
     if (UserMgr != Null) {
-      if (UserMgr.MainUser != Null) {
-        if (UserMgr.MainUser.Login != "") Login = UserMgr.MainUser.Login;
-        if (UserMgr.MainUser.DisplayName != "") Nick = UserMgr.MainUser.DisplayName;
+      if (UserMgr.MainUserWebServicesInfo != Null) {
+        if (UserMgr.MainUserWebServicesInfo.Login != "") Login = UserMgr.MainUserWebServicesInfo.Login;
+        if (UserMgr.MainUserWebServicesInfo.DisplayName != "") Nick = UserMgr.MainUserWebServicesInfo.DisplayName;
       }
     }
