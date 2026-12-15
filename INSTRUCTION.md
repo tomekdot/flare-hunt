@@ -11,36 +11,56 @@ to the worker, which stores it durably in D1.
   `https://gist.githubusercontent.com/tomekdot/87c9be54e1ccdef8c4bb8cf9d16ae60b/raw/flare.xml`
 - Storage: Cloudflare D1 `flare-hunt-db` (survives worker redeploys)
 
-## 2. URL variants (one per flare)
+## 2. URL variants
+
+Main panel (one clip, runs for the whole map):
 
 ```
-<page>?quest=1&claim=1
-<page>?quest=1&claim=2
-<page>?quest=1&claim=3
+<worker>/flare.xml?quest=1&count=10
 ```
 
-`claim=N` means "this clip is flare number N". The page script adds the
+`count` is the number of flares in the hunt. It becomes the `10` in `2/10`.
+
+Trigger clips (one per flare):
+
+```
+<worker>/ml/claim?quest=1&token=1
+<worker>/ml/claim?quest=1&token=2
+<worker>/ml/claim?quest=1&token=3
+```
+
+`token=N` means "this trigger is flare number N". The page script adds the
 player's login (`LocalUser.Login`) before calling `/claim`, so a player cannot
-claim for somebody else by opening the URL.
+claim for somebody else by opening the URL. `/ml/claim` draws nothing at all;
+add `&panel=1` if you want a slim top banner that hides itself after 2.5 s.
 
-`quest` separates independent hunts (one number per map or event).
+`quest` separates independent hunts (one number per map or event). The panel
+polls `/next` every 2 s and `/board` every 10 s, so it updates itself when a
+flare is claimed.
 
 ## 3. In the map editor (MediaTracker)
 
-1. Open the map's MediaTracker.
-2. Add a clip and inside it an **Manialink** block.
-3. Paste one URL variant into the block's **URL** field.
-4. Set the block length (2-3 s is enough) and enable **Repeat block** if the
-   panel should stay while the player is inside the trigger.
-5. Enable **Stop when leave trigger** (and **Stop when respawn**) so the panel
-   disappears when the player leaves.
-6. In the clip's **Condition** field, bind the trigger of that flare.
-7. For ordered hunts, give clip N the condition `already triggered` of clip
-   N-1.
-8. Repeat for every flare (`claim=2`, `claim=3`, ...), each with its own
+Main panel clip (one per map):
+
+1. Open the map's MediaTracker and add a clip with a **Manialink** block.
+2. Paste `<worker>/flare.xml?quest=1&count=10` into the block's **URL** field.
+3. Enable **Block without end** so the panel stays at the top for the whole map.
+4. Make sure the clip is part of the in-game group (`ClipGroupInGame`).
+
+Trigger clips (one per flare):
+
+1. Add a clip with a **Manialink** block and paste
+   `<worker>/ml/claim?quest=1&token=N` into **URL**.
+2. Turn **Block without end** OFF (red dot, not the green check).
+3. Turn **Stop when leave trigger** ON and keep the clip short (~1.5 s). The
+   trigger then reports the claim and disappears immediately; nothing is drawn
+   over the car.
+4. Bind the flare's trigger in the clip's **Condition** field.
+5. Repeat for every flare (`token=2`, `token=3`, ...), each with its own
    trigger.
-9. Make sure the clips are part of the in-game group (`ClipGroupInGame`),
-   otherwise they only play in the editor preview.
+
+The old `<worker>/flare.xml?quest=1&claim=N` URL still works, but it is the full
+panel, so use it only for the main clip, not for triggers.
 
 ## 4. Triggers
 
@@ -66,15 +86,20 @@ between players except the worker's database.
 https://flare-hunt.tomekdot.workers.dev/board?quest=1
 ```
 
-returns `{"quest":1,"rows":[{"login":"...","points":N}]}`.
+returns the round, every row (`login`, `name`, `points`, completion time) and
+the token labels. `/board?quest=1&format=text` returns the fixed-width leader
+line the in-game panel reads.
 
 A token can be claimed only once per player (`INSERT OR IGNORE` on
-`(quest, token, login)`), so a repeated trigger cannot inflate the score.
+`(quest, round, token, login)`), so a repeated trigger cannot inflate the score.
 
 ## 7. Troubleshooting
 
-- Old panel still shown: append `?v=N` (a new number) to the URL; the game
-  caches manialinks.
+- Old panel still shown: append `&v=N` (a new number) to the URL; the game
+  caches manialinks by URL even when the worker sends `no-store`.
+- A `FLARE #N` box stays over the car: the trigger clip has **Block without
+  end** on (or **Stop when leave trigger** off). Turn both around, or switch
+  the trigger URL to the silent `/ml/claim`.
 - Only text appears, no card background: the MediaTracker Manialink block in
   this build parses the legacy manialink syntax (`posn` / `sizen`, colours as
   `RRGGBBAA`), so the page must stay in that format.

@@ -13,23 +13,33 @@ loaded from a MediaTracker clip.
 
 | Route | Purpose |
 |---|---|
-| `/flare.xml?quest=1` | Manialink page for a MediaTracker Manialink block (board rendered server side) |
-| `/flare.xml?quest=1&claim=3` | Same page; the script claims token 3 for the viewer |
+| `/flare.xml?quest=1&count=10` | Live top panel for a MediaTracker Manialink block |
+| `/flare.xml?quest=1&claim=3` | Same panel; the script claims token 3 once |
+| `/ml/claim?quest=1&token=3` | Silent claim page for a trigger clip (nothing drawn) |
+| `/ml/claim?quest=1&token=3&panel=1` | Claim banner at the top that hides after 2.5 s |
 | `/claim?quest=1&token=3&login=X` | Idempotent claim: one row per (quest, token, player) |
-| `/board?quest=1` | JSON leaderboard |
+| `/next?quest=1&login=X&count=10` | Next flare as JSON (shared order inside a round) |
+| `/next?...&format=text` | Fixed-width line the panel parses |
+| `/board?quest=1` | JSON leaderboard with completion time |
+| `/board?quest=1&format=text` | Fixed-width leader line |
 | `/hello?quest=1&login=X` | Records that a player viewed the board |
+| `/hud?quest=1&login=X&count=10` | One-line HUD text |
 
 ## How it fits in a map
 
-1. Put a MediaTracker trigger where the flare should be.
-2. On trigger, open the Manialink block with
-   `https://flare-hunt.tomekdot.workers.dev/flare.xml?quest=1&claim=3`
-   (one `claim` number per flare).
-3. The page script reads `LocalUser.Login` and calls `/claim`, so the player who
-   actually triggered the flare gets the point - the URL alone carries no
-   identity.
+1. On map start, open one Manialink block with
+   `https://flare-hunt.tomekdot.workers.dev/flare.xml?quest=1&count=10`
+   (`count` = number of flares). Keep **Block without end** on for this clip.
+2. Put a MediaTracker trigger on every flare and open
+   `https://flare-hunt.tomekdot.workers.dev/ml/claim?quest=1&token=N`
+   (one `token` number per flare). On trigger clips turn **Block without end**
+   off, turn **Stop when leave trigger** on, and keep the clip short (~1.5 s):
+   the trigger only reports the claim and draws nothing over the car.
+3. The panel script reads `LocalUser.Login`, polls `/next` every 2 s (target,
+   progress, run time) and `/board` every 10 s (leader), and flashes
+   `CLAIMED! +N` when a new flare appears in the claim list.
 4. A repeated trigger cannot double-score: the claim is `INSERT OR IGNORE` on
-   `(quest, token, login)`.
+   `(quest, round, token, login)`.
 
 ## Redeploy
 
