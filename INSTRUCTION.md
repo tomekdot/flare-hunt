@@ -38,6 +38,10 @@ add `&panel=1` if you want a slim top banner that hides itself after 2.5 s.
 polls `/next` every 2 s and `/board` every 10 s, so it updates itself when a
 flare is claimed.
 
+In Trackmania 2020 add `&game=tm2020` to every manialink URL: the page then
+uses `UserMgr.MainUser` when `LocalUser` is Null. ManiaPlanet 4 needs no extra
+parameter.
+
 ## 3. In the map editor (MediaTracker)
 
 Main panel clip (one per map):

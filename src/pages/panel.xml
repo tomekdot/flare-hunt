@@ -102,18 +102,12 @@ main() {
   declare Text RestText = "";
 
   while (True) {
-    // LocalUser is a Null object in some contexts (editor preview, pages
-    // opened before the profile is ready), so never dereference it blindly.
-    HasLogin = False;
-    Nick = "";
-    if (LocalUser != Null) {
-      if (LocalUser.Login != "") {
-        Login = LocalUser.Login;
-        HasLogin = True;
-      }
-      if (LocalUser.Name != "") Nick = LocalUser.Name;
-    }
+    // LocalUser can be a Null object (editor preview, early pages), so the
+    // lookup fragment never dereferences it blindly. TM2020 also tries
+    // UserMgr.MainUser; MP4 uses LocalUser only.
+{{USER_LOOKUP}}
     if (Nick == "") Nick = Login;
+    HasLogin = (Login != "");
     if (HasLogin == False) {
       TargetLabel.Value = "NO PROFILE";
       ProgressLabel.Value = "0/{{COUNT}}";

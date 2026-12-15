@@ -32,6 +32,10 @@ loaded from a MediaTracker clip.
 | `/hello?quest=1&login=X` | Records that a player viewed the board |
 | `/hud?quest=1&login=X&count=10` | One-line HUD text |
 
+Trackmania 2020: append `&game=tm2020` to the manialink URLs. The page then
+falls back to `UserMgr.MainUser` (`Login` / `DisplayName`) when `LocalUser` is
+Null or has no login; ManiaPlanet 4 keeps the plain `LocalUser` lookup.
+
 ## How it fits in a map
 
 1. On map start, open one Manialink block with

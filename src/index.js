@@ -217,9 +217,11 @@ export default {
       const token = Math.max(1, parseInt(url.searchParams.get('token') || '0', 10) || 0);
       if (!token) return new Response('bad request: token', { status: 400 });
       // Silent by default: nothing is drawn over the car. ?panel=1 adds a slim
-      // top banner that hides itself after the claim answer.
+      // top banner that hides itself after the claim answer. ?game=tm2020
+      // switches to the Trackmania 2020 user lookup (UserMgr.MainUser).
       const silent = url.searchParams.get('panel') !== '1';
-      const xml = silent ? silentClaimPage(url.origin, quest, token) : claimBanner(url.origin, quest, token);
+      const game = url.searchParams.get('game') === 'tm2020' ? 'tm2020' : 'mp4';
+      const xml = silent ? silentClaimPage(url.origin, quest, token, game) : claimBanner(url.origin, quest, token, game);
       return new Response(xml, { headers: ML_HEADERS });
     }
 

@@ -8,8 +8,9 @@
 
     main() {
         declare Text Login = "";
+        declare Text Nick = "";
         declare CHttpRequest Req = Null;
-        if (LocalUser != Null) Login = LocalUser.Login;
+{{USER_LOOKUP}}
         if (Login != "") Req = Http.CreateGet("{{API}}/claim?quest={{QUEST}}&token={{TOKEN}}&login=" ^ TL::URLEncode(Login), False);
         while (Req != Null) {
             if (Req.IsCompleted) { Http.Destroy(Req); Req = Null; }

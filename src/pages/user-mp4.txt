@@ -1,0 +1,6 @@
+    Login = "";
+    Nick = "";
+    if (LocalUser != Null) {
+      if (LocalUser.Login != "") Login = LocalUser.Login;
+      if (LocalUser.Name != "") Nick = LocalUser.Name;
+    }

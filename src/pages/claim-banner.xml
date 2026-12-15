@@ -25,8 +25,9 @@ main() {
   declare CMlLabel State = (Page.GetFirstChild("state") as CMlLabel);
   declare CMlLabel Who = (Page.GetFirstChild("who") as CMlLabel);
   declare Text Login = "";
-  if (LocalUser != Null) Login = LocalUser.Login;
-  if (Who != Null) Who.Value = "PILOT: " ^ Login;
+  declare Text Nick = "";
+{{USER_LOOKUP}}
+  if (Who != Null) Who.Value = "PILOT: " ^ Nick;
   declare CHttpRequest Req = Null;
   declare Integer HideAt = -1;
   if (Login == "") {

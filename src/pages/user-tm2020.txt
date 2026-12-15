@@ -1,0 +1,16 @@
+    Login = "";
+    Nick = "";
+    if (LocalUser != Null) {
+      if (LocalUser.Login != "") Login = LocalUser.Login;
+      if (LocalUser.Name != "") Nick = LocalUser.Name;
+    }
+    if (Login == "") {
+      if (UserMgr != Null) {
+        if (UserMgr.MainUser != Null) {
+          if (UserMgr.MainUser.Login != "") Login = UserMgr.MainUser.Login;
+          if (Nick == "") {
+            if (UserMgr.MainUser.DisplayName != "") Nick = UserMgr.MainUser.DisplayName;
+          }
+        }
+      }
+    }
