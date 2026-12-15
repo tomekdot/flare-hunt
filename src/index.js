@@ -23,6 +23,15 @@ function clean(v) {
   return String(v || '').replace(SAFE_LOGIN, '').slice(0, 32);
 }
 
+// ManiaPlanet style codes inside a nickname ($f00, $w, $s, $i, ...) would break
+// the HUD and the tables, so the worker strips them before storing a name.
+function cleanName(v) {
+  return String(v || '')
+    .replace(/\$[0-9A-Fa-f]{3}|\$[0-9A-Fa-f]|\$[a-zA-Z<>]/g, '')
+    .trim()
+    .slice(0, 60);
+}
+
 function xmlEscape(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -49,11 +58,12 @@ function roundKey(env) {
 
 async function boardRows(env, quest, round) {
   const res = await env.DB.prepare(
-    'SELECT login, points, started_at, completed_at FROM scores WHERE quest = ?1 AND round = ?2 ' +
+    'SELECT login, name, points, started_at, completed_at FROM scores WHERE quest = ?1 AND round = ?2 ' +
     'ORDER BY points DESC, CASE WHEN completed_at > 0 THEN (completed_at - started_at) ELSE 999999999 END ASC, login ASC LIMIT 10'
   ).bind(quest, round).all();
   return (res.results || []).map(r => ({
     login: r.login,
+    name: r.name || r.login,
     points: r.points,
     startedAt: r.started_at,
     completedAt: r.completed_at,
@@ -94,11 +104,14 @@ function nextFor(quest, round, count, claimed, labels) {
 }
 
 // Touch (or create) the round row for a player without touching points.
-function touchScore(env, quest, round, login, now) {
+// The login is the identity; the name is display only and refreshed when the
+// client sends a non-empty one.
+function touchScore(env, quest, round, login, now, name) {
   return env.DB.prepare(
-    'INSERT INTO scores (quest, round, login, points, started_at, updated_at, completed_at) VALUES (?1, ?2, ?3, 0, ?4, ?4, 0) ' +
-    'ON CONFLICT(quest, round, login) DO UPDATE SET updated_at = excluded.updated_at'
-  ).bind(quest, round, login, now).run();
+    'INSERT INTO scores (quest, round, login, name, points, started_at, updated_at, completed_at) VALUES (?1, ?2, ?3, ?5, 0, ?4, ?4, 0) ' +
+    'ON CONFLICT(quest, round, login) DO UPDATE SET updated_at = excluded.updated_at, ' +
+    'name = CASE WHEN excluded.name != \'\' THEN excluded.name ELSE scores.name END'
+  ).bind(quest, round, login, now, name || '').run();
 }
 
 function manialinkPage(url, rows, quest, claim, labels, round) {
@@ -143,6 +156,25 @@ ${lines}
     main() {
       ${action}
       while (True) { yield; }
+    }
+  --></script>
+</manialink>`;
+}
+
+// Silent claim page for a MediaTracker trigger clip: no visual elements at
+// all, it only fires /claim with the player's login. The trigger clip is then
+// free to be short and to stop on trigger leave - nothing is ever drawn over
+// the car.
+function mlSilentClaimPage(api, quest, token) {
+  return `<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<manialink>
+  <script><!--
+    main() {
+        declare CHttpRequest Req = Http.CreateGet("${api}/claim?quest=${quest}&token=${token}&login=" ^ LocalUser.Login, False);
+        while (Req != Null) {
+            if (Req.IsCompleted) { Http.Destroy(Req); Req = Null; }
+            yield;
+        }
     }
   --></script>
 </manialink>`;
@@ -225,9 +257,30 @@ export default {
     if (p === '/ml/claim') {
       const token = Math.max(1, parseInt(url.searchParams.get('token') || '0', 10) || 0);
       if (!token) return new Response('bad request: token', { status: 400 });
-      return new Response(mlClaimPage(url.origin, quest, token), {
+      // Silent by default: nothing is drawn over the car. The panel with the
+      // confirmation look stays available under /ml/claim panel.
+      const silent = url.searchParams.get('panel') !== '1';
+      const xml = silent ? mlSilentClaimPage(url.origin, quest, token) : mlClaimPage(url.origin, quest, token);
+      return new Response(xml, {
         headers: { 'content-type': 'text/xml; charset=utf-8' }
       });
+    }
+
+    if (p === '/hud') {
+      // One short line for the in-game HUD label: it polls this every ~2 s.
+      const login = clean(url.searchParams.get('login'));
+      if (!login) return new Response('bad request', { status: 400 });
+      const count = Math.max(1, Math.min(200, parseInt(url.searchParams.get('count') || '10', 10) || 10));
+      await env.DB.prepare(
+        'INSERT INTO quests (quest, expected) VALUES (?1, ?2) ON CONFLICT(quest) DO UPDATE SET expected = excluded.expected'
+      ).bind(quest, count).run();
+      const claimed = await claimedTokens(env, quest, round, login);
+      const labels = await labelsFor(env, quest);
+      const nx = nextFor(quest, round, count, claimed, labels);
+      const rows = await boardRows(env, quest, round);
+      const leader = rows.length ? rows[0].name : '--';
+      const target = nx.next > 0 ? '#' + nx.next + (nx.label ? ' ' + nx.label : '') : 'ALL DONE';
+      return new Response(target + ' | ' + nx.done + '/' + count + ' | ' + leader);
     }
 
     if (p === '/claim') {
@@ -235,7 +288,7 @@ export default {
       const login = clean(url.searchParams.get('login'));
       if (!token || !login) return new Response('bad request', { status: 400 });
       const now = Math.floor(Date.now() / 1000);
-      await touchScore(env, quest, round, login, now);
+      await touchScore(env, quest, round, login, now, cleanName(url.searchParams.get('name')));
       const ins = await env.DB.prepare(
         'INSERT OR IGNORE INTO claims (quest, round, token, login, created_at) VALUES (?1, ?2, ?3, ?4, ?5)'
       ).bind(quest, round, token, login, now).run();
@@ -265,7 +318,7 @@ export default {
       await env.DB.prepare(
         'INSERT INTO quests (quest, expected) VALUES (?1, ?2) ON CONFLICT(quest) DO UPDATE SET expected = excluded.expected'
       ).bind(quest, count).run();
-      await touchScore(env, quest, round, login, Math.floor(Date.now() / 1000));
+      await touchScore(env, quest, round, login, Math.floor(Date.now() / 1000), cleanName(url.searchParams.get('name')));
       const claimed = await claimedTokens(env, quest, round, login);
       const labels = await labelsFor(env, quest);
       return json({ quest, round, login, count, ...nextFor(quest, round, count, claimed, labels) });
@@ -274,7 +327,7 @@ export default {
     if (p === '/hello') {
       const login = clean(url.searchParams.get('login'));
       if (!login) return new Response('bad request', { status: 400 });
-      await touchScore(env, quest, round, login, Math.floor(Date.now() / 1000));
+      await touchScore(env, quest, round, login, Math.floor(Date.now() / 1000), cleanName(url.searchParams.get('name')));
       return new Response('hello ' + login);
     }
 
