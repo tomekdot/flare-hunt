@@ -20,6 +20,8 @@ Durable backend + manialink for a "find the flare" quest in ManiaPlanet maps.
   `/claim`, `/ml/claim`.
 - Claims are idempotent by design (`INSERT OR IGNORE` on
   `(quest, token, login)`) - do not "fix" a repeated claim into a new point.
+  Throttle claims per login only, never per IP: a LAN party shares one address
+  and the trigger fires once, so a per-IP rejection loses the flare.
 - Do not leave test rows in the production database; clean them with
   `wrangler d1 execute flare-hunt-db --remote --command "DELETE FROM ..."`.
 

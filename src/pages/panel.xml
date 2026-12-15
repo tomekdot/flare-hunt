@@ -5,14 +5,16 @@
      Legacy syntax only (posn / sizen, RRGGBBAA colours), ASCII only. -->
 <manialink>
   <frame id="panel" posn="-55 47 0" sizen="110 22">
-    <quad posn="0 0 0" sizen="110 22" halign="left" valign="bottom" bgcolor="000000A6"/>
+    <!-- Milky glass like the Galaxy leaderboard: no black layer at all,
+         only translucent white over the game world. -->
+    <quad posn="0 0 0" sizen="110 22" halign="left" valign="bottom" bgcolor="FFFFFF26"/>
 
-    <quad posn="0 21.85 6" sizen="110 0.15" halign="left" valign="bottom" bgcolor="FFCC00CC"/>
-    <quad posn="0 0 6" sizen="110 0.12" halign="left" valign="bottom" bgcolor="FFFFFF28"/>
-    <quad posn="0 0 6" sizen="0.12 22" halign="left" valign="bottom" bgcolor="FFFFFF24"/>
-    <quad posn="109.88 0 6" sizen="0.12 22" halign="left" valign="bottom" bgcolor="FFFFFF24"/>
+    <quad posn="0 21.85 6" sizen="110 0.15" halign="left" valign="bottom" bgcolor="FFFFFF77"/>
+    <quad posn="0 0 6" sizen="110 0.12" halign="left" valign="bottom" bgcolor="FFFFFF38"/>
+    <quad posn="0 0 6" sizen="0.12 22" halign="left" valign="bottom" bgcolor="FFFFFF38"/>
+    <quad posn="109.88 0 6" sizen="0.12 22" halign="left" valign="bottom" bgcolor="FFFFFF38"/>
 
-    <quad posn="0 16.0 1" sizen="110 5.85" halign="left" valign="bottom" bgcolor="00000066"/>
+    <quad posn="0 16.0 1" sizen="110 5.85" halign="left" valign="bottom" bgcolor="FFFFFF2E"/>
     <label posn="21 19.2 3" sizen="58 2.6" halign="left" valign="center" text="F L A R E   H U N T" textsize="1.45" textcolor="FFEE33"/>
     <label id="progress" posn="107 19.2 3" sizen="24 2.6" halign="right" valign="center" text="0/{{COUNT}}" textsize="1.45" textcolor="FFEE33"/>
 
@@ -151,10 +153,7 @@ main() {
           } else {
             TargetLabel.Value = "ALL FLARES FOUND";
             Finished = True;
-            if (FinishTime != "00:00") {
-              FlashLabel.Value = "FINISHED  " ^ FinishTime;
-              FlashUntil = 0;
-            }
+            FlashUntil = 0;
           }
           ProgressLabel.Value = TL::ToText(Done) ^ "/" ^ TL::ToText(Total);
           if (LastDone >= 0 && Done > LastDone) {
@@ -198,7 +197,11 @@ main() {
     }
     if (Finished) {
       // Keep the finish time on screen instead of the generic hint.
-      FlashLabel.Value = "FINISHED  " ^ FinishTime;
+      if (FinishTime != "00:00") {
+        FlashLabel.Value = "FINISHED  " ^ FinishTime;
+      } else {
+        FlashLabel.Value = "ALL FLARES FOUND";
+      }
     }
 
     // Run timer from the moment this panel opened: it ticks every frame and

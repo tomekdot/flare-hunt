@@ -2,6 +2,7 @@
 reset-key.txt
 patch.json
 resp.json
+.dev.vars
 
 # Wrangler local state
 .wrangler/

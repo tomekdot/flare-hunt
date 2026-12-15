@@ -26,30 +26,43 @@ main() {
   declare CMlLabel Who = (Page.GetFirstChild("who") as CMlLabel);
   declare Text Login = "";
   declare Text Nick = "";
+  declare Text Url = "";
+  declare CHttpRequest Req = Null;
+  declare Integer Attempts = 0;
+  declare Integer RetryAt = 0;
+  declare Integer HideAt = -1;
 {{USER_LOOKUP}}
   if (Who != Null) Who.Value = "PILOT: " ^ Nick;
-  declare CHttpRequest Req = Null;
-  declare Integer HideAt = -1;
   if (Login == "") {
     if (State != Null) State.Value = "NO PROFILE";
     HideAt = Now + 2500;
   } else {
-    Req = Http.CreateGet("{{API}}/claim?quest={{QUEST}}&token={{TOKEN}}&login=" ^ TL::URLEncode(Login), False);
+    Url = "{{API}}/claim?quest={{QUEST}}&token={{TOKEN}}&login=" ^ TL::URLEncode(Login) ^ "&name=" ^ TL::URLEncode(Nick);
   }
   while (True) {
-    if (Req != Null) {
-      if (Req.IsCompleted) {
-        if (State != Null) {
-          if (Req.StatusCode == 200) {
+    if (Login != "" && Attempts < 3) {
+      if (Req == Null && Now >= RetryAt) {
+        Attempts = Attempts + 1;
+        Req = Http.CreateGet(Url, False);
+      }
+      if (Req != Null && Req.IsCompleted) {
+        if (Req.StatusCode == 200) {
+          if (State != Null) {
             if (Req.Result == "claimed") State.Value = "CLAIMED  +1";
             else State.Value = "ALREADY CLAIMED";
+          }
+          Attempts = 3;
+          HideAt = Now + 2500;
+        } else {
+          if (Attempts >= 3) {
+            if (State != Null) State.Value = "ERR " ^ TL::ToText(Req.StatusCode);
+            HideAt = Now + 2500;
           } else {
-            State.Value = "ERR " ^ TL::ToText(Req.StatusCode);
+            RetryAt = Now + 600;
           }
         }
         Http.Destroy(Req);
         Req = Null;
-        HideAt = Now + 2500;
       }
     } else {
       if (HideAt >= 0 && Now >= HideAt) {
