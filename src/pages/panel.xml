@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <!-- ManiaScript manialink template for the FLARE HUNT top panel.
-     Tokens filled by the worker: {{API}}, {{QUEST}}, {{COUNT}},
-     {{CLAIM_DONE}}, {{CLAIM_TOKEN}}.
+     Tokens filled by the worker: API origin, quest, count, claim flag,
+     claim token.
      Legacy syntax only (posn / sizen, RRGGBBAA colours), ASCII only. -->
 <manialink>
   <frame id="panel" posn="-105 62 10" sizen="210 26">
@@ -89,21 +89,40 @@ main() {
   declare Text LeaderTime = "";
   declare Real Pulse = 0.0;
   declare Real HeadReal = 0.0;
+  declare Text Login = "";
+  declare Boolean HasLogin = False;
 
   while (True) {
-    if (ClaimDone == False) {
-      if (ClaimReq == Null) {
-        ClaimReq = Http.CreateGet("{{API}}/claim?quest={{QUEST}}&token={{CLAIM_TOKEN}}&login=" ^ TL::URLEncode(LocalUser.Login), False);
+    // LocalUser is a Null object in some contexts (editor preview, pages
+    // opened before the profile is ready), so never dereference it blindly.
+    HasLogin = False;
+    if (LocalUser != Null) {
+      if (LocalUser.Login != "") {
+        Login = LocalUser.Login;
+        HasLogin = True;
       }
-      if (ClaimReq.IsCompleted) {
-        Http.Destroy(ClaimReq);
-        ClaimReq = Null;
-        ClaimDone = True;
+    }
+    if (HasLogin == False) {
+      TargetLabel.Value = "NO PROFILE";
+      ProgressLabel.Value = "0/{{COUNT}}";
+      TimeLabel.Value = "TIME 00:00";
+    }
+
+    if (ClaimDone == False) {
+      if (HasLogin) {
+        if (ClaimReq == Null) {
+          ClaimReq = Http.CreateGet("{{API}}/claim?quest={{QUEST}}&token={{CLAIM_TOKEN}}&login=" ^ TL::URLEncode(Login), False);
+        }
+        if (ClaimReq.IsCompleted) {
+          Http.Destroy(ClaimReq);
+          ClaimReq = Null;
+          ClaimDone = True;
+        }
       }
     } else {
-      if (NextReq == Null && BoardReq == Null && (Now - LastNext) >= 2000) {
+      if (HasLogin && NextReq == Null && BoardReq == Null && (Now - LastNext) >= 2000) {
         LastNext = Now;
-        NextReq = Http.CreateGet("{{API}}/next?quest={{QUEST}}&login=" ^ TL::URLEncode(LocalUser.Login) ^ "&count={{COUNT}}&format=text", False);
+        NextReq = Http.CreateGet("{{API}}/next?quest={{QUEST}}&login=" ^ TL::URLEncode(Login) ^ "&count={{COUNT}}&format=text", False);
       }
       if (NextReq != Null && NextReq.IsCompleted) {
         if (NextReq.StatusCode == 200 && TL::Length(NextReq.Result) >= 32) {
@@ -133,7 +152,7 @@ main() {
         Http.Destroy(NextReq);
         NextReq = Null;
       }
-      if (NextReq == Null && BoardReq == Null && (Now - LastBoard) >= 10000) {
+      if (HasLogin && NextReq == Null && BoardReq == Null && (Now - LastBoard) >= 10000) {
         LastBoard = Now;
         BoardReq = Http.CreateGet("{{API}}/board?quest={{QUEST}}&format=text", False);
       }
