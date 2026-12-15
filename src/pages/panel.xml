@@ -15,8 +15,8 @@
     <quad posn="109.88 0 6" sizen="0.12 22" halign="left" valign="bottom" bgcolor="FFFFFF38"/>
 
     <quad posn="0 16.0 1" sizen="110 5.85" halign="left" valign="bottom" bgcolor="FFFFFF2E"/>
-    <label posn="21 19.2 3" sizen="58 2.6" halign="left" valign="center" text="$s$oF L A R E   H U N T" textsize="1.45" textcolor="FFEE33"/>
-    <label id="progress" posn="107 19.2 3" sizen="24 2.6" halign="right" valign="center" text="$s$o0/{{COUNT}}" textsize="1.45" textcolor="FFEE33"/>
+    <label posn="21 19.2 3" sizen="58 2.6" halign="left" valign="center" text="$sF L A R E   H U N T" textsize="1.45" textcolor="FFEE33"/>
+    <label id="progress" posn="107 19.2 3" sizen="24 2.6" halign="right" valign="center" text="$s0/{{COUNT}}" textsize="1.45" textcolor="FFEE33"/>
 
     <quad id="scan0" posn="21.0 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
     <quad id="scan1" posn="29.6 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
@@ -39,7 +39,7 @@
     <quad id="rayV" posn="10.5 11.0 4" sizen="0.65 15" halign="center" valign="center" bgcolor="FFCC00BB"/>
 
     <label id="target" posn="21 12.6 3" sizen="58 2.4" halign="left" valign="center" text="$sSCANNING..." textsize="1.4" textcolor="FFEE33"/>
-    <label id="time" posn="107 12.6 3" sizen="28 2.4" halign="right" valign="center" text="$s$oTIME 00:00" textsize="1.35" textcolor="FFFFFF"/>
+    <label id="time" posn="107 12.6 3" sizen="28 2.4" halign="right" valign="center" text="$sTIME 00:00" textsize="1.35" textcolor="FFFFFF"/>
     <label id="leader" posn="21 8.4 3" sizen="58 2.2" halign="left" valign="center" text="$sLEADER --  --:--" textsize="1.15" textcolor="E8E8F0"/>
     <label id="field" posn="107 8.4 3" sizen="24 2.2" halign="right" valign="center" text="$sTOP 0" textsize="1.15" textcolor="E8E8F0"/>
 
