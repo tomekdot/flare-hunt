@@ -17,3 +17,12 @@ CREATE TABLE IF NOT EXISTS scores (
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (quest, login)
 );
+
+-- Optional human names for the flares, so the board can say "Tunnel" instead
+-- of a bare number. Filled with SQL (wrangler d1 execute), never from the game.
+CREATE TABLE IF NOT EXISTS token_labels (
+  quest TEXT    NOT NULL,
+  token INTEGER NOT NULL,
+  label TEXT    NOT NULL,
+  PRIMARY KEY (quest, token)
+);
