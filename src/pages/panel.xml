@@ -83,35 +83,42 @@ main() {
   declare Integer Done = 0;
   declare Integer Total = 0;
   declare Text FlareName = "";
-  declare Text Elapsed = "";
   declare Integer TopCount = 0;
   declare Text Leader = "";
   declare Text LeaderTime = "";
   declare Real Pulse = 0.0;
   declare Real HeadReal = 0.0;
   declare Text Login = "";
+  declare Text Nick = "";
   declare Boolean HasLogin = False;
+  declare Integer PanelStart = Now;
+  declare Integer SessionSec = 0;
+  declare Integer SessionMin = 0;
+  declare Integer SessionRest = 0;
+  declare Text RestText = "";
 
   while (True) {
     // LocalUser is a Null object in some contexts (editor preview, pages
     // opened before the profile is ready), so never dereference it blindly.
     HasLogin = False;
+    Nick = "";
     if (LocalUser != Null) {
       if (LocalUser.Login != "") {
         Login = LocalUser.Login;
         HasLogin = True;
       }
+      if (LocalUser.Name != "") Nick = LocalUser.Name;
     }
+    if (Nick == "") Nick = Login;
     if (HasLogin == False) {
       TargetLabel.Value = "NO PROFILE";
       ProgressLabel.Value = "0/{{COUNT}}";
-      TimeLabel.Value = "TIME 00:00";
     }
 
     if (ClaimDone == False) {
       if (HasLogin) {
         if (ClaimReq == Null) {
-          ClaimReq = Http.CreateGet("{{API}}/claim?quest={{QUEST}}&token={{CLAIM_TOKEN}}&login=" ^ TL::URLEncode(Login), False);
+          ClaimReq = Http.CreateGet("{{API}}/claim?quest={{QUEST}}&token={{CLAIM_TOKEN}}&login=" ^ TL::URLEncode(Login) ^ "&name=" ^ TL::URLEncode(Nick), False);
         }
         if (ClaimReq.IsCompleted) {
           Http.Destroy(ClaimReq);
@@ -122,7 +129,7 @@ main() {
     } else {
       if (HasLogin && NextReq == Null && BoardReq == Null && (Now - LastNext) >= 2000) {
         LastNext = Now;
-        NextReq = Http.CreateGet("{{API}}/next?quest={{QUEST}}&login=" ^ TL::URLEncode(Login) ^ "&count={{COUNT}}&format=text", False);
+        NextReq = Http.CreateGet("{{API}}/next?quest={{QUEST}}&login=" ^ TL::URLEncode(Login) ^ "&name=" ^ TL::URLEncode(Nick) ^ "&count={{COUNT}}&format=text", False);
       }
       if (NextReq != Null && NextReq.IsCompleted) {
         if (NextReq.StatusCode == 200 && TL::Length(NextReq.Result) >= 32) {
@@ -131,7 +138,6 @@ main() {
           Done = TL::ToInteger(TL::SubText(Line, 3, 3));
           Total = TL::ToInteger(TL::SubText(Line, 6, 3));
           FlareName = TL::Trim(TL::SubText(Line, 9, 18));
-          Elapsed = TL::SubText(Line, 27, 5);
           if (NextToken > 0) {
             if (FlareName == "") {
               TargetLabel.Value = "NEXT #" ^ TL::ToText(NextToken);
@@ -142,7 +148,6 @@ main() {
             TargetLabel.Value = "ALL FLARES FOUND";
           }
           ProgressLabel.Value = TL::ToText(Done) ^ "/" ^ TL::ToText(Total);
-          TimeLabel.Value = "TIME " ^ Elapsed;
           if (LastDone >= 0 && Done > LastDone) {
             FlashLabel.Value = "CLAIMED!  +" ^ TL::ToText(Done - LastDone);
             FlashUntil = Now + 2500;
@@ -174,6 +179,15 @@ main() {
       FlashLabel.Value = "FIND THE YELLOW FLARE";
       FlashUntil = 0;
     }
+
+    // Run timer from the moment this panel opened: it ticks every frame and
+    // never inherits an old round start (which used to cap at 99:59).
+    SessionSec = (Now - PanelStart) / 1000;
+    SessionMin = SessionSec / 60;
+    SessionRest = SessionSec % 60;
+    RestText = TL::ToText(SessionRest);
+    if (SessionRest < 10) RestText = "0" ^ RestText;
+    TimeLabel.Value = "TIME " ^ TL::ToText(SessionMin) ^ ":" ^ RestText;
 
     Pulse = 0.5 + 0.5 * ML::Sin(ML::ToReal(Now % 1400) / 1400.0 * 2.0 * ML::PI());
     Fl1.Opacity = 0.20 + 0.30 * Pulse;

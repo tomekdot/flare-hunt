@@ -42,9 +42,11 @@ loaded from a MediaTracker clip.
    (one `token` number per flare). On trigger clips turn **Block without end**
    off, turn **Stop when leave trigger** on, and keep the clip short (~1.5 s):
    the trigger only reports the claim and draws nothing over the car.
-3. The panel script reads `LocalUser.Login`, polls `/next` every 2 s (target,
-   progress, run time) and `/board` every 10 s (leader), and flashes
-   `CLAIMED! +N` when a new flare appears in the claim list.
+3. The panel script reads `LocalUser.Login` and `LocalUser.Name` (both guarded:
+   some contexts have no profile), runs a timer from the moment the panel
+   opens, polls `/next` every 2 s (target, progress) and `/board` every 10 s
+   (leader), and flashes `CLAIMED! +N` when a new flare appears in the claim
+   list.
 4. A repeated trigger cannot double-score: the claim is `INSERT OR IGNORE` on
    `(quest, round, token, login)`.
 
