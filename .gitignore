@@ -1,0 +1,10 @@
+# Local secrets and tool output - never commit
+reset-key.txt
+patch.json
+resp.json
+
+# Wrangler local state
+.wrangler/
+
+# Logs
+*.log

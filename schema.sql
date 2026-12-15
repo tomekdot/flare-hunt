@@ -1,21 +1,35 @@
--- Durable store for the flare hunt.
--- One row per (quest, token, player): a token can be claimed only once per
--- player, so a repeated MediaTracker trigger cannot inflate a score.
+-- Durable store for the flare hunt, keyed by round.
+-- A round is one rotation slot (daily by default, see ROUND_HOURS in the
+-- worker). Every table carries `round`, so a new round starts from zero for
+-- everybody and past rounds stay readable.
 CREATE TABLE IF NOT EXISTS claims (
   quest      TEXT    NOT NULL,
+  round      TEXT    NOT NULL,
   token      INTEGER NOT NULL,
   login      TEXT    NOT NULL,
   created_at INTEGER NOT NULL,
-  PRIMARY KEY (quest, token, login)
+  PRIMARY KEY (quest, round, token, login)
 );
 
--- Aggregated per player, kept in sync inside the same claim statement.
+-- Aggregated per player and round. started_at = first /hello or claim,
+-- completed_at = the claim that finished the set, so /board can show a time.
 CREATE TABLE IF NOT EXISTS scores (
-  quest      TEXT    NOT NULL,
-  login      TEXT    NOT NULL,
-  points     INTEGER NOT NULL DEFAULT 0,
-  updated_at INTEGER NOT NULL,
-  PRIMARY KEY (quest, login)
+  quest        TEXT    NOT NULL,
+  round        TEXT    NOT NULL,
+  login        TEXT    NOT NULL,
+  points       INTEGER NOT NULL DEFAULT 0,
+  started_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL,
+  completed_at INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (quest, round, login)
+);
+
+-- How many flares a quest has; written by /next?count=N so /claim can detect
+-- a completed set without extra parameters.
+CREATE TABLE IF NOT EXISTS quests (
+  quest    TEXT    NOT NULL,
+  expected INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (quest)
 );
 
 -- Optional human names for the flares, so the board can say "Tunnel" instead
