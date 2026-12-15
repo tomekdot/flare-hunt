@@ -4,42 +4,44 @@
      claim token.
      Legacy syntax only (posn / sizen, RRGGBBAA colours), ASCII only. -->
 <manialink>
-  <frame id="panel" posn="-105 62 10" sizen="210 26">
-    <quad posn="0 0 0" sizen="210 26" halign="left" valign="bottom" bgcolor="48485060"/>
-    <quad posn="0 17 1" sizen="210 9" halign="left" valign="bottom" bgcolor="FFCC000A"/>
-    <quad posn="0 25.6 2" sizen="210 0.4" halign="left" valign="bottom" bgcolor="FFCC00E6"/>
-    <quad posn="0 0 1" sizen="210 0.16" halign="left" valign="bottom" bgcolor="FFCC0044"/>
-    <quad posn="0 0 1" sizen="0.16 26" halign="left" valign="bottom" bgcolor="FFCC0044"/>
-    <quad posn="209.84 0 1" sizen="0.16 26" halign="left" valign="bottom" bgcolor="FFCC0044"/>
+  <frame id="panel" posn="-55 47 0" sizen="110 22">
+    <quad posn="0 0 0" sizen="110 22" halign="left" valign="bottom" bgcolor="000000A6"/>
 
-    <quad id="fl1" posn="14 13" sizen="14 14" halign="center" valign="center" rot="45" bgcolor="FFCC00FF" opacity="0.10"/>
-    <quad id="fl2" posn="14 13" sizen="10.5 10.5" halign="center" valign="center" rot="45" bgcolor="FFCC00FF" opacity="0.16"/>
-    <quad id="fl3" posn="14 13" sizen="8 8" halign="center" valign="center" rot="45" bgcolor="FFD700FF" opacity="0.26"/>
-    <quad id="fl4" posn="14 13" sizen="5.2 5.2" halign="center" valign="center" rot="45" bgcolor="FFEE33FF" opacity="0.45"/>
-    <quad id="fl5" posn="14 13" sizen="2.4 2.4" halign="center" valign="center" rot="45" bgcolor="FFFFFFFF" opacity="0.90"/>
-    <quad id="rayH" posn="14 13" sizen="16 0.4" halign="center" valign="center" bgcolor="FFCC00FF" opacity="0.35"/>
-    <quad id="rayV" posn="14 13" sizen="0.4 16" halign="center" valign="center" bgcolor="FFCC00FF" opacity="0.35"/>
+    <quad posn="0 21.85 6" sizen="110 0.15" halign="left" valign="bottom" bgcolor="FFCC00CC"/>
+    <quad posn="0 0 6" sizen="110 0.12" halign="left" valign="bottom" bgcolor="FFFFFF28"/>
+    <quad posn="0 0 6" sizen="0.12 22" halign="left" valign="bottom" bgcolor="FFFFFF24"/>
+    <quad posn="109.88 0 6" sizen="0.12 22" halign="left" valign="bottom" bgcolor="FFFFFF24"/>
 
-    <label posn="28 19.4 3" sizen="100 5" halign="left" valign="center" text="F L A R E   H U N T" textsize="3.2" textcolor="FFEE33"/>
-    <label id="progress" posn="172 19.4 3" sizen="30 5" halign="right" valign="center" text="0/{{COUNT}}" textsize="3.0" textcolor="FFCC00"/>
+    <quad posn="0 16.0 1" sizen="110 5.85" halign="left" valign="bottom" bgcolor="00000066"/>
+    <label posn="21 19.2 3" sizen="58 2.6" halign="left" valign="center" text="F L A R E   H U N T" textsize="1.45" textcolor="FFEE33"/>
+    <label id="progress" posn="107 19.2 3" sizen="24 2.6" halign="right" valign="center" text="0/{{COUNT}}" textsize="1.45" textcolor="FFEE33"/>
 
-    <quad posn="28 16.55 2" sizen="144 0.22" halign="left" valign="bottom" bgcolor="FFCC0026"/>
-    <quad id="scan0" posn="28 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
-    <quad id="scan1" posn="42.4 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
-    <quad id="scan2" posn="56.8 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
-    <quad id="scan3" posn="71.2 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
-    <quad id="scan4" posn="85.6 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
-    <quad id="scan5" posn="100 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
-    <quad id="scan6" posn="114.4 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
-    <quad id="scan7" posn="128.8 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
-    <quad id="scan8" posn="143.2 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
-    <quad id="scan9" posn="157.6 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
+    <quad id="scan0" posn="21.0 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
+    <quad id="scan1" posn="29.6 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
+    <quad id="scan2" posn="38.2 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
+    <quad id="scan3" posn="46.8 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
+    <quad id="scan4" posn="55.4 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
+    <quad id="scan5" posn="64.0 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
+    <quad id="scan6" posn="72.6 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
+    <quad id="scan7" posn="81.2 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
+    <quad id="scan8" posn="89.8 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
+    <quad id="scan9" posn="98.4 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
 
-    <label id="target" posn="28 11.5 3" sizen="110 4.6" halign="left" valign="center" text="NEXT #1" textsize="2.5" textcolor="FFEE33"/>
-    <label id="time" posn="172 11.5 3" sizen="30 4.6" halign="right" valign="center" text="TIME --:--" textsize="2.0" textcolor="FFFFFF"/>
-    <label id="leader" posn="28 7.2 3" sizen="110 3.4" halign="left" valign="center" text="LEADER --" textsize="1.8" textcolor="D8D8E2"/>
-    <label id="field" posn="172 7.2 3" sizen="30 3.4" halign="right" valign="center" text="TOP --" textsize="1.8" textcolor="D8D8E2"/>
-    <label id="flash" posn="28 2.4 3" sizen="174 3.2" halign="center" valign="center" text="FIND THE YELLOW FLARE" textsize="1.8" textcolor="FFCC00AA"/>
+    <quad id="fl1" posn="10.5 11.0 2" sizen="13 13" halign="center" valign="center" rot="45" bgcolor="FFAA0038"/>
+    <quad id="fl2" posn="10.5 11.0 3" sizen="10 10" halign="center" valign="center" rot="45" bgcolor="FFCC0055"/>
+    <quad id="fl3" posn="10.5 11.0 4" sizen="7 7" halign="center" valign="center" rot="45" bgcolor="FFDD2288"/>
+    <quad id="fl4" posn="10.5 11.0 5" sizen="4.2 4.2" halign="center" valign="center" rot="45" bgcolor="FFEE66CC"/>
+    <quad id="fl5" posn="10.5 11.0 6" sizen="1.8 1.8" halign="center" valign="center" rot="45" bgcolor="FFFFFFF5"/>
+    <quad id="rayH" posn="10.5 11.0 4" sizen="17 0.65" halign="center" valign="center" bgcolor="FFEE55AA"/>
+    <quad id="rayV" posn="10.5 11.0 4" sizen="0.65 15" halign="center" valign="center" bgcolor="FFEE55AA"/>
+
+    <label id="target" posn="21 12.6 3" sizen="58 2.4" halign="left" valign="center" text="SCANNING..." textsize="1.4" textcolor="FFEE33"/>
+    <label id="time" posn="107 12.6 3" sizen="28 2.4" halign="right" valign="center" text="TIME 00:00" textsize="1.35" textcolor="FFFFFF"/>
+    <label id="leader" posn="21 8.4 3" sizen="58 2.2" halign="left" valign="center" text="LEADER --  --:--" textsize="1.15" textcolor="D0D0DA"/>
+    <label id="field" posn="107 8.4 3" sizen="24 2.2" halign="right" valign="center" text="TOP 0" textsize="1.15" textcolor="A8A8B6"/>
+
+    <quad posn="21 4.5 2" sizen="86 0.1" halign="left" valign="bottom" bgcolor="FFFFFF1C"/>
+    <label id="flash" posn="21 2.3 3" sizen="86 2.2" halign="left" valign="center" text="FIND THE YELLOW FLARE" textsize="1.0" textcolor="FFCC00"/>
   </frame>
   <script><!--
 #Include "TextLib" as TL
@@ -87,6 +89,8 @@ main() {
   declare Text Leader = "";
   declare Text LeaderTime = "";
   declare Real Pulse = 0.0;
+  declare Real Wave2 = 0.0;
+  declare Real Ping = 0.0;
   declare Real HeadReal = 0.0;
   declare Text Login = "";
   declare Text Nick = "";
@@ -190,15 +194,24 @@ main() {
     TimeLabel.Value = "TIME " ^ TL::ToText(SessionMin) ^ ":" ^ RestText;
 
     Pulse = 0.5 + 0.5 * ML::Sin(ML::ToReal(Now % 1400) / 1400.0 * 2.0 * ML::PI());
-    Fl1.Opacity = 0.20 + 0.30 * Pulse;
-    Fl2.Opacity = 0.28 + 0.30 * Pulse;
-    Fl3.Opacity = 0.40 + 0.30 * Pulse;
-    Fl4.Opacity = 0.55 + 0.30 * Pulse;
-    Fl5.Opacity = 0.80 + 0.20 * Pulse;
-    RayH.Opacity = 0.15 + 0.45 * Pulse;
-    RayV.Opacity = 0.15 + 0.45 * Pulse;
+    Wave2 = 0.5 + 0.5 * ML::Cos(ML::ToReal(Now % 2200) / 2200.0 * 2.0 * ML::PI());
 
-    HeadReal = ML::ToReal(Now % 2400) / 240.0;
+    Fl1.Opacity = 0.18 + 0.34 * Pulse;
+    Fl1.RelativeScale = 0.88 + 0.24 * Pulse;
+    Fl2.Opacity = 0.28 + 0.34 * Pulse;
+    Fl2.RelativeScale = 0.92 + 0.16 * Pulse;
+    Fl3.Opacity = 0.42 + 0.34 * Pulse;
+    Fl4.Opacity = 0.60 + 0.30 * Pulse;
+    Fl5.Opacity = 0.85 + 0.15 * Pulse;
+
+    RayH.Opacity = 0.15 + 0.55 * Wave2;
+    RayH.RelativeScale = 0.75 + 0.45 * Wave2;
+    RayV.Opacity = 0.15 + 0.55 * Pulse;
+    RayV.RelativeScale = 0.75 + 0.45 * Pulse;
+
+    Ping = ML::ToReal(Now % 2000) / 1000.0;
+    if (Ping > 1.0) Ping = 2.0 - Ping;
+    HeadReal = Ping * 9.0 + 0.5;
     Scan0.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 0.5) / 2.5);
     Scan1.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 1.5) / 2.5);
     Scan2.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 2.5) / 2.5);
