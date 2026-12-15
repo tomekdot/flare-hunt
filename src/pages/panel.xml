@@ -4,7 +4,7 @@
      claim token.
      Legacy syntax only (posn / sizen, RRGGBBAA colours), ASCII only. -->
 <manialink>
-  <frame id="panel" posn="-55 47 0" sizen="110 22">
+  <frame id="panel" posn="-55 51 0" sizen="110 22">
     <!-- Milky glass like the Galaxy leaderboard: no black layer at all,
          only translucent white over the game world. -->
     <quad posn="0 0 0" sizen="110 22" halign="left" valign="bottom" bgcolor="FFFFFF26"/>
@@ -15,8 +15,8 @@
     <quad posn="109.88 0 6" sizen="0.12 22" halign="left" valign="bottom" bgcolor="FFFFFF38"/>
 
     <quad posn="0 16.0 1" sizen="110 5.85" halign="left" valign="bottom" bgcolor="FFFFFF2E"/>
-    <label posn="21 19.2 3" sizen="58 2.6" halign="left" valign="center" text="$sF L A R E   H U N T" textsize="1.45" textcolor="FFEE33"/>
-    <label id="progress" posn="107 19.2 3" sizen="24 2.6" halign="right" valign="center" text="$s0/{{COUNT}}" textsize="1.45" textcolor="FFEE33"/>
+    <label posn="21 19.2 3" sizen="58 2.6" halign="left" valign="center" style="TextTitle3" text="$s$oF L A R E   H U N T" textsize="1.45" textcolor="FFEE33"/>
+    <label id="progress" posn="107 19.2 3" sizen="24 2.6" halign="right" valign="center" style="TextTitle3" text="$s$o0/{{COUNT}}" textsize="1.45" textcolor="FFEE33"/>
 
     <quad id="scan0" posn="21.0 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
     <quad id="scan1" posn="29.6 16.2 3" sizen="8.0 0.35" halign="left" valign="bottom" bgcolor="FFCC00E6" opacity="0"/>
@@ -40,10 +40,10 @@
     <quad id="rayH" posn="10.5 11.0 4" sizen="17 0.65" halign="center" valign="center" bgcolor="FFCC00BB"/>
     <quad id="rayV" posn="10.5 11.0 4" sizen="0.65 15" halign="center" valign="center" bgcolor="FFCC00BB"/>
 
-    <label id="target" posn="21 12.6 3" sizen="58 2.4" halign="left" valign="center" text="$sSCANNING..." textsize="1.4" textcolor="FFEE33"/>
-    <label id="time" posn="107 12.6 3" sizen="28 2.4" halign="right" valign="center" text="$sTIME 00:00" textsize="1.35" textcolor="FFFFFF"/>
-    <label id="leader" posn="21 8.4 3" sizen="58 2.2" halign="left" valign="center" text="$sLEADER --  --:--" textsize="1.15" textcolor="E8E8F0"/>
-    <label id="field" posn="107 8.4 3" sizen="24 2.2" halign="right" valign="center" text="$sTOP 0" textsize="1.15" textcolor="E8E8F0"/>
+    <label id="target" posn="21 12.6 3" sizen="58 2.4" halign="left" valign="center" style="TextPlayerCardName" text="$sSCANNING..." textsize="1.4" textcolor="FFEE33"/>
+    <label id="time" posn="107 12.6 3" sizen="28 2.4" halign="right" valign="center" style="TextRaceChrono" text="$s$oTIME 00:00" textsize="1.35" textcolor="FFFFFF"/>
+    <label id="leader" posn="21 8.4 3" sizen="58 2.2" halign="left" valign="center" style="TextCardSmallScores2" text="$sLEADER --  --:--" textsize="1.15" textcolor="E8E8F0"/>
+    <label id="field" posn="107 8.4 3" sizen="24 2.2" halign="right" valign="center" style="TextCardSmallScores2" text="$sTOP 0" textsize="1.15" textcolor="E8E8F0"/>
 
     <quad posn="21 4.5 2" sizen="86 0.1" halign="left" valign="bottom" bgcolor="FFFFFF1C"/>
     <label id="flash" posn="21 2.3 3" sizen="86 2.2" halign="left" valign="center" text="$sFIND THE YELLOW FLARE" textsize="1.0" textcolor="FFCC00"/>
@@ -119,7 +119,7 @@ main() {
     HasLogin = (Login != "");
     if (HasLogin == False) {
       TargetLabel.Value = "$sNO PROFILE";
-      ProgressLabel.Value = "$s0/{{COUNT}}";
+      ProgressLabel.Value = "$s$o0/{{COUNT}}";
     }
 
     if (ClaimDone == False) {
@@ -159,7 +159,7 @@ main() {
             Finished = True;
             FlashUntil = 0;
           }
-          ProgressLabel.Value = "$s" ^ TL::ToText(Done) ^ "/" ^ TL::ToText(Total);
+          ProgressLabel.Value = "$s$o" ^ TL::ToText(Done) ^ "/" ^ TL::ToText(Total);
           if (LastDone >= 0 && Done > LastDone) {
             FlashLabel.Value = "$sCLAIMED!  +" ^ TL::ToText(Done - LastDone);
             FlashUntil = Now + 2500;
@@ -215,7 +215,7 @@ main() {
     SessionRest = SessionSec % 60;
     RestText = TL::ToText(SessionRest);
     if (SessionRest < 10) RestText = "0" ^ RestText;
-    TimeLabel.Value = "$sTIME " ^ TL::ToText(SessionMin) ^ ":" ^ RestText;
+    TimeLabel.Value = "$s$oTIME " ^ TL::ToText(SessionMin) ^ ":" ^ RestText;
 
     // Faster heartbeat and a sharp burst at the top of each cycle: the flash
     // must read on a bright sky, not just on a dark one.
