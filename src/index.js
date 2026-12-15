@@ -49,6 +49,27 @@ function textLine(body) {
 
 const ML_HEADERS = { 'content-type': 'text/xml; charset=utf-8', 'cache-control': 'no-store, max-age=0' };
 
+// Best-effort throttle. Workers scale across many isolates, so this is a
+// damper against bursts, not a hard quota; idempotent claims stay the real
+// guard for the data. No D1 write is spent on the check itself.
+const RATE = new Map();
+function tooFast(key, minMs) {
+  const now = Date.now();
+  const last = RATE.get(key) || 0;
+  if (now - last < minMs) return true;
+  RATE.set(key, now);
+  if (RATE.size > 2000) {
+    for (const [k, t] of RATE) if (now - t > 60000) RATE.delete(k);
+  }
+  return false;
+}
+
+function limited(request, login) {
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  if (tooFast('ip|' + ip, 100)) return true;
+  return tooFast('login|' + login, 500);
+}
+
 // djb2: small, stable, good enough to shuffle tokens.
 function hashKey(s) {
   let h = 5381;
@@ -214,8 +235,8 @@ export default {
     }
 
     if (p === '/ml/claim') {
-      const token = Math.max(1, parseInt(url.searchParams.get('token') || '0', 10) || 0);
-      if (!token) return new Response('bad request: token', { status: 400 });
+      const token = parseInt(url.searchParams.get('token') || '0', 10) || 0;
+      if (token < 1 || token > 200) return new Response('bad request: token', { status: 400 });
       // Silent by default: nothing is drawn over the car. ?panel=1 adds a slim
       // top banner that hides itself after the claim answer. ?game=tm2020
       // switches to the Trackmania 2020 user lookup (UserMgr.MainUser).
@@ -242,9 +263,13 @@ export default {
     }
 
     if (p === '/claim') {
-      const token = Math.max(1, parseInt(url.searchParams.get('token') || '0', 10) || 0);
+      const token = parseInt(url.searchParams.get('token') || '0', 10) || 0;
       const login = clean(url.searchParams.get('login'));
-      if (!token || !login) return new Response('bad request', { status: 400 });
+      if (token < 1 || token > 200 || !login) return new Response('bad request', { status: 400 });
+      if (limited(request, login)) return new Response('slow down', { status: 429 });
+      const q = await env.DB.prepare('SELECT expected FROM quests WHERE quest = ?1').bind(quest).first();
+      const expected = q && q.expected ? q.expected : 0;
+      if (expected > 0 && token > expected) return new Response('bad request: token', { status: 400 });
       const now = Math.floor(Date.now() / 1000);
       await touchScore(env, quest, round, login, now, cleanName(url.searchParams.get('name')));
       const ins = await env.DB.prepare(
@@ -256,8 +281,6 @@ export default {
           'UPDATE scores SET points = points + 1, updated_at = ?4 WHERE quest = ?1 AND round = ?2 AND login = ?3'
         ).bind(quest, round, login, now).run();
         // Finish the round for this player when the whole set is collected.
-        const q = await env.DB.prepare('SELECT expected FROM quests WHERE quest = ?1').bind(quest).first();
-        const expected = q && q.expected ? q.expected : 0;
         if (expected > 0) {
           await env.DB.prepare(
             'UPDATE scores SET completed_at = ?4 WHERE quest = ?1 AND round = ?2 AND login = ?3 ' +
@@ -272,6 +295,7 @@ export default {
     if (p === '/next') {
       const login = clean(url.searchParams.get('login'));
       if (!login) return new Response('bad request', { status: 400 });
+      if (limited(request, login)) return new Response('slow down', { status: 429 });
       const count = Math.max(1, Math.min(200, parseInt(url.searchParams.get('count') || '10', 10) || 10));
       const now = Math.floor(Date.now() / 1000);
       await ensureQuest(env, quest, count);
@@ -292,6 +316,7 @@ export default {
     if (p === '/hello') {
       const login = clean(url.searchParams.get('login'));
       if (!login) return new Response('bad request', { status: 400 });
+      if (limited(request, login)) return new Response('slow down', { status: 429 });
       await touchScore(env, quest, round, login, Math.floor(Date.now() / 1000), cleanName(url.searchParams.get('name')));
       return new Response('hello ' + login);
     }
