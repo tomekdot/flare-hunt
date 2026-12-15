@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- ManiaScript manialink template: silent claim for a MediaTracker trigger.
+     Tokens filled by the worker: {{API}}, {{QUEST}}, {{TOKEN}}.
+     Legacy syntax, ASCII only, nothing drawn over the car. -->
+<manialink>
+  <script><!--
+    main() {
+        declare CHttpRequest Req = Http.CreateGet("{{API}}/claim?quest={{QUEST}}&token={{TOKEN}}&login=" ^ LocalUser.Login, False);
+        while (Req != Null) {
+            if (Req.IsCompleted) { Http.Destroy(Req); Req = Null; }
+            yield;
+        }
+    }
+  --></script>
+</manialink>

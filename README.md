@@ -9,6 +9,13 @@ loaded from a MediaTracker clip.
   claims recorded now stay readable years later.
 - Code is stateless: everything that must survive is in D1.
 
+## Layout
+
+- `src/index.js` - worker routes and D1 logic.
+- `src/pages/*.xml` - ManiaScript manialink pages; the XML is the source of truth.
+- `src/pages/*.js` - fill the `{{API}}`, `{{QUEST}}`, `{{COUNT}}` and
+  `{{TOKEN}}` placeholders in those XML files at request time.
+
 ## Routes
 
 | Route | Purpose |

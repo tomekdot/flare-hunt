@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- ManiaScript manialink template for the FLARE HUNT top panel.
+     Tokens filled by the worker: {{API}}, {{QUEST}}, {{COUNT}},
+     {{CLAIM_DONE}}, {{CLAIM_TOKEN}}.
+     Legacy syntax only (posn / sizen, RRGGBBAA colours), ASCII only. -->
+<manialink>
+  <frame id="panel" posn="-105 62 10" sizen="210 26">
+    <quad posn="0 0 0" sizen="210 26" halign="left" valign="bottom" bgcolor="48485060"/>
+    <quad posn="0 17 1" sizen="210 9" halign="left" valign="bottom" bgcolor="FFCC000A"/>
+    <quad posn="0 25.6 2" sizen="210 0.4" halign="left" valign="bottom" bgcolor="FFCC00E6"/>
+    <quad posn="0 0 1" sizen="210 0.16" halign="left" valign="bottom" bgcolor="FFCC0044"/>
+    <quad posn="0 0 1" sizen="0.16 26" halign="left" valign="bottom" bgcolor="FFCC0044"/>
+    <quad posn="209.84 0 1" sizen="0.16 26" halign="left" valign="bottom" bgcolor="FFCC0044"/>
+
+    <quad id="fl1" posn="14 13" sizen="14 14" halign="center" valign="center" rot="45" bgcolor="FFCC00FF" opacity="0.10"/>
+    <quad id="fl2" posn="14 13" sizen="10.5 10.5" halign="center" valign="center" rot="45" bgcolor="FFCC00FF" opacity="0.16"/>
+    <quad id="fl3" posn="14 13" sizen="8 8" halign="center" valign="center" rot="45" bgcolor="FFD700FF" opacity="0.26"/>
+    <quad id="fl4" posn="14 13" sizen="5.2 5.2" halign="center" valign="center" rot="45" bgcolor="FFEE33FF" opacity="0.45"/>
+    <quad id="fl5" posn="14 13" sizen="2.4 2.4" halign="center" valign="center" rot="45" bgcolor="FFFFFFFF" opacity="0.90"/>
+    <quad id="rayH" posn="14 13" sizen="16 0.4" halign="center" valign="center" bgcolor="FFCC00FF" opacity="0.35"/>
+    <quad id="rayV" posn="14 13" sizen="0.4 16" halign="center" valign="center" bgcolor="FFCC00FF" opacity="0.35"/>
+
+    <label posn="28 19.4 3" sizen="100 5" halign="left" valign="center" text="F L A R E   H U N T" textsize="3.2" textcolor="FFEE33"/>
+    <label id="progress" posn="172 19.4 3" sizen="30 5" halign="right" valign="center" text="0/{{COUNT}}" textsize="3.0" textcolor="FFCC00"/>
+
+    <quad posn="28 16.55 2" sizen="144 0.22" halign="left" valign="bottom" bgcolor="FFCC0026"/>
+    <quad id="scan0" posn="28 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
+    <quad id="scan1" posn="42.4 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
+    <quad id="scan2" posn="56.8 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
+    <quad id="scan3" posn="71.2 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
+    <quad id="scan4" posn="85.6 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
+    <quad id="scan5" posn="100 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
+    <quad id="scan6" posn="114.4 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
+    <quad id="scan7" posn="128.8 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
+    <quad id="scan8" posn="143.2 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
+    <quad id="scan9" posn="157.6 16.7" sizen="12 0.4" halign="left" valign="bottom" bgcolor="FFCC00FF" opacity="0"/>
+
+    <label id="target" posn="28 11.5 3" sizen="110 4.6" halign="left" valign="center" text="NEXT #1" textsize="2.5" textcolor="FFEE33"/>
+    <label id="time" posn="172 11.5 3" sizen="30 4.6" halign="right" valign="center" text="TIME --:--" textsize="2.0" textcolor="FFFFFF"/>
+    <label id="leader" posn="28 7.2 3" sizen="110 3.4" halign="left" valign="center" text="LEADER --" textsize="1.8" textcolor="D8D8E2"/>
+    <label id="field" posn="172 7.2 3" sizen="30 3.4" halign="right" valign="center" text="TOP --" textsize="1.8" textcolor="D8D8E2"/>
+    <label id="flash" posn="28 2.4 3" sizen="174 3.2" halign="center" valign="center" text="FIND THE YELLOW FLARE" textsize="1.8" textcolor="FFCC00AA"/>
+  </frame>
+  <script><!--
+#Include "TextLib" as TL
+#Include "MathLib" as ML
+
+main() {
+  declare CMlLabel TargetLabel = (Page.GetFirstChild("target") as CMlLabel);
+  declare CMlLabel ProgressLabel = (Page.GetFirstChild("progress") as CMlLabel);
+  declare CMlLabel TimeLabel = (Page.GetFirstChild("time") as CMlLabel);
+  declare CMlLabel LeaderLabel = (Page.GetFirstChild("leader") as CMlLabel);
+  declare CMlLabel FieldLabel = (Page.GetFirstChild("field") as CMlLabel);
+  declare CMlLabel FlashLabel = (Page.GetFirstChild("flash") as CMlLabel);
+  declare CMlQuad Fl1 = (Page.GetFirstChild("fl1") as CMlQuad);
+  declare CMlQuad Fl2 = (Page.GetFirstChild("fl2") as CMlQuad);
+  declare CMlQuad Fl3 = (Page.GetFirstChild("fl3") as CMlQuad);
+  declare CMlQuad Fl4 = (Page.GetFirstChild("fl4") as CMlQuad);
+  declare CMlQuad Fl5 = (Page.GetFirstChild("fl5") as CMlQuad);
+  declare CMlQuad RayH = (Page.GetFirstChild("rayH") as CMlQuad);
+  declare CMlQuad RayV = (Page.GetFirstChild("rayV") as CMlQuad);
+  declare CMlQuad Scan0 = (Page.GetFirstChild("scan0") as CMlQuad);
+  declare CMlQuad Scan1 = (Page.GetFirstChild("scan1") as CMlQuad);
+  declare CMlQuad Scan2 = (Page.GetFirstChild("scan2") as CMlQuad);
+  declare CMlQuad Scan3 = (Page.GetFirstChild("scan3") as CMlQuad);
+  declare CMlQuad Scan4 = (Page.GetFirstChild("scan4") as CMlQuad);
+  declare CMlQuad Scan5 = (Page.GetFirstChild("scan5") as CMlQuad);
+  declare CMlQuad Scan6 = (Page.GetFirstChild("scan6") as CMlQuad);
+  declare CMlQuad Scan7 = (Page.GetFirstChild("scan7") as CMlQuad);
+  declare CMlQuad Scan8 = (Page.GetFirstChild("scan8") as CMlQuad);
+  declare CMlQuad Scan9 = (Page.GetFirstChild("scan9") as CMlQuad);
+  declare CHttpRequest NextReq = Null;
+  declare CHttpRequest BoardReq = Null;
+  declare CHttpRequest ClaimReq = Null;
+  declare Boolean ClaimDone = {{CLAIM_DONE}};
+  declare Integer LastNext = Now - 3000;
+  declare Integer LastBoard = Now - 12000;
+  declare Integer LastDone = -1;
+  declare Integer FlashUntil = 0;
+  declare Text Line = "";
+  declare Text BLine = "";
+  declare Integer NextToken = 0;
+  declare Integer Done = 0;
+  declare Integer Total = 0;
+  declare Text FlareName = "";
+  declare Text Elapsed = "";
+  declare Integer TopCount = 0;
+  declare Text Leader = "";
+  declare Text LeaderTime = "";
+  declare Real Pulse = 0.0;
+  declare Real HeadReal = 0.0;
+
+  while (True) {
+    if (ClaimDone == False) {
+      if (ClaimReq == Null) {
+        ClaimReq = Http.CreateGet("{{API}}/claim?quest={{QUEST}}&token={{CLAIM_TOKEN}}&login=" ^ TL::URLEncode(LocalUser.Login), False);
+      }
+      if (ClaimReq.IsCompleted) {
+        Http.Destroy(ClaimReq);
+        ClaimReq = Null;
+        ClaimDone = True;
+      }
+    } else {
+      if (NextReq == Null && BoardReq == Null && (Now - LastNext) >= 2000) {
+        LastNext = Now;
+        NextReq = Http.CreateGet("{{API}}/next?quest={{QUEST}}&login=" ^ TL::URLEncode(LocalUser.Login) ^ "&count={{COUNT}}&format=text", False);
+      }
+      if (NextReq != Null && NextReq.IsCompleted) {
+        if (NextReq.StatusCode == 200 && TL::Length(NextReq.Result) >= 32) {
+          Line = NextReq.Result;
+          NextToken = TL::ToInteger(TL::SubText(Line, 0, 3));
+          Done = TL::ToInteger(TL::SubText(Line, 3, 3));
+          Total = TL::ToInteger(TL::SubText(Line, 6, 3));
+          FlareName = TL::Trim(TL::SubText(Line, 9, 18));
+          Elapsed = TL::SubText(Line, 27, 5);
+          if (NextToken > 0) {
+            if (FlareName == "") {
+              TargetLabel.Value = "NEXT #" ^ TL::ToText(NextToken);
+            } else {
+              TargetLabel.Value = "NEXT #" ^ TL::ToText(NextToken) ^ "  " ^ FlareName;
+            }
+          } else {
+            TargetLabel.Value = "ALL FLARES FOUND";
+          }
+          ProgressLabel.Value = TL::ToText(Done) ^ "/" ^ TL::ToText(Total);
+          TimeLabel.Value = "TIME " ^ Elapsed;
+          if (LastDone >= 0 && Done > LastDone) {
+            FlashLabel.Value = "CLAIMED!  +" ^ TL::ToText(Done - LastDone);
+            FlashUntil = Now + 2500;
+          }
+          LastDone = Done;
+        }
+        Http.Destroy(NextReq);
+        NextReq = Null;
+      }
+      if (NextReq == Null && BoardReq == Null && (Now - LastBoard) >= 10000) {
+        LastBoard = Now;
+        BoardReq = Http.CreateGet("{{API}}/board?quest={{QUEST}}&format=text", False);
+      }
+      if (BoardReq != Null && BoardReq.IsCompleted) {
+        if (BoardReq.StatusCode == 200 && TL::Length(BoardReq.Result) >= 24) {
+          BLine = BoardReq.Result;
+          TopCount = TL::ToInteger(TL::SubText(BLine, 0, 3));
+          Leader = TL::Trim(TL::SubText(BLine, 3, 16));
+          LeaderTime = TL::SubText(BLine, 19, 5);
+          LeaderLabel.Value = "LEADER " ^ Leader ^ "  " ^ LeaderTime;
+          FieldLabel.Value = "TOP " ^ TL::ToText(TopCount);
+        }
+        Http.Destroy(BoardReq);
+        BoardReq = Null;
+      }
+    }
+
+    if (FlashUntil > 0 && Now >= FlashUntil) {
+      FlashLabel.Value = "FIND THE YELLOW FLARE";
+      FlashUntil = 0;
+    }
+
+    Pulse = 0.5 + 0.5 * ML::Sin(ML::ToReal(Now % 1400) / 1400.0 * 2.0 * ML::PI());
+    Fl1.Opacity = 0.20 + 0.30 * Pulse;
+    Fl2.Opacity = 0.28 + 0.30 * Pulse;
+    Fl3.Opacity = 0.40 + 0.30 * Pulse;
+    Fl4.Opacity = 0.55 + 0.30 * Pulse;
+    Fl5.Opacity = 0.80 + 0.20 * Pulse;
+    RayH.Opacity = 0.15 + 0.45 * Pulse;
+    RayV.Opacity = 0.15 + 0.45 * Pulse;
+
+    HeadReal = ML::ToReal(Now % 2400) / 240.0;
+    Scan0.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 0.5) / 2.5);
+    Scan1.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 1.5) / 2.5);
+    Scan2.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 2.5) / 2.5);
+    Scan3.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 3.5) / 2.5);
+    Scan4.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 4.5) / 2.5);
+    Scan5.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 5.5) / 2.5);
+    Scan6.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 6.5) / 2.5);
+    Scan7.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 7.5) / 2.5);
+    Scan8.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 8.5) / 2.5);
+    Scan9.Opacity = ML::Max(0.0, 1.0 - ML::Abs(HeadReal - 9.5) / 2.5);
+    yield;
+  }
+}
+  --></script>
+</manialink>

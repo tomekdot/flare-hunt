@@ -2,6 +2,12 @@ name = "flare-hunt"
 main = "src/index.js"
 compatibility_date = "2026-12-15"
 
+# ManiaScript manialink pages live as plain XML files imported as text.
+[[rules]]
+type = "Text"
+globs = ["**/*.xml"]
+fallthrough = true
+
 # Durable state lives in D1 (SQLite), so a claim written in 2026 is still
 # readable in 2031 even after many worker redeploys: the database is a
 # separate resource, the code can always be redeployed from this repo.
