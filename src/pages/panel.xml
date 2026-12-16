@@ -80,9 +80,13 @@ main() {
   declare CHttpRequest BoardReq = Null;
   declare CHttpRequest ClaimReq = Null;
   declare Boolean ClaimDone = {{CLAIM_DONE}};
-  declare Integer LastNext = Now - 3000;
-  declare Integer LastBoard = Now - 12000;
+  declare Integer LastNext = Now - 5000;
+  declare Integer LastBoard = Now - 30000;
   declare Integer LastDone = -1;
+  declare Integer LastProgress = Now;
+  declare Boolean Idle = False;
+  declare Integer NextGap = 5000;
+  declare Integer BoardGap = 30000;
   declare Integer FlashUntil = 0;
   declare Text Line = "";
   declare Text BLine = "";
@@ -134,7 +138,18 @@ main() {
         }
       }
     } else {
-      if (HasLogin && NextReq == Null && BoardReq == Null && (Now - LastNext) >= 2000) {
+      // Poll gently to stay inside Cloudflare's free daily request quota: one
+      // combined every 5 s (board every 30 s), slowing down after 2 min with
+      // no progress, and stopping for good once all flares are found.
+      Idle = (Now - LastProgress) > 120000;
+      if (Idle) {
+        NextGap = 15000;
+        BoardGap = 60000;
+      } else {
+        NextGap = 5000;
+        BoardGap = 30000;
+      }
+      if (HasLogin && Finished == False && NextReq == Null && BoardReq == Null && (Now - LastNext) >= NextGap) {
         LastNext = Now;
         NextReq = Http.CreateGet("{{API}}/next?quest={{QUEST}}{{KEY_QS}}&login=" ^ TL::URLEncode(Login) ^ "&name=" ^ TL::URLEncode(Nick) ^ "&count={{COUNT}}&format=text", False);
       }
@@ -164,6 +179,7 @@ main() {
             FlashLabel.Value = "$sCLAIMED!  +" ^ TL::ToText(Done - LastDone);
             FlashUntil = Now + 2500;
           }
+          if (Done != LastDone) LastProgress = Now;
           LastDone = Done;
         } else if (NextReq.StatusCode == 429) {
           TargetLabel.Value = "$sSERVER FULL";
@@ -171,7 +187,7 @@ main() {
         Http.Destroy(NextReq);
         NextReq = Null;
       }
-      if (HasLogin && NextReq == Null && BoardReq == Null && (Now - LastBoard) >= 10000) {
+      if (HasLogin && Finished == False && NextReq == Null && BoardReq == Null && (Now - LastBoard) >= BoardGap) {
         LastBoard = Now;
         BoardReq = Http.CreateGet("{{API}}/board?quest={{QUEST}}{{KEY_QS}}&login=" ^ TL::URLEncode(Login) ^ "&format=text", False);
       }

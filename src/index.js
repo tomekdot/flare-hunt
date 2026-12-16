@@ -179,7 +179,7 @@ async function touchScore(env, quest, round, login, now, name) {
 
 // The live panel polls often, so the polling endpoints avoid a write on every
 // request: the quest row is written once (or when the flare count changes) and
-// the score row is refreshed at most every 10 s.
+// the score row only when it is first created or the display name changes.
 async function ensureQuest(env, quest, count) {
   const row = await env.DB.prepare('SELECT expected FROM quests WHERE quest = ?1').bind(quest).first();
   if (!row) {
@@ -189,13 +189,16 @@ async function ensureQuest(env, quest, count) {
   }
 }
 
+// Polling must not cause a D1 write every few seconds: once the player has a
+// row, only a changed display name is written back. Row creation and claims
+// are the only other writes, so 1000 idle panels barely touch the write quota.
 async function touchScoreThrottled(env, quest, round, login, now, name) {
   const row = await env.DB.prepare(
-    'SELECT updated_at FROM scores WHERE quest = ?1 AND round = ?2 AND login = ?3'
+    'SELECT name FROM scores WHERE quest = ?1 AND round = ?2 AND login = ?3'
   ).bind(quest, round, login).first();
   if (!row) return touchScore(env, quest, round, login, now, name);
-  if (now - row.updated_at < 10) return true;
-  return touchScore(env, quest, round, login, now, name);
+  if (name && name !== row.name) return touchScore(env, quest, round, login, now, name);
+  return true;
 }
 
 // Fixed-width fields keep the in-game parser simple: no JSON, no Split, only

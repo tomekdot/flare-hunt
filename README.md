@@ -4,12 +4,11 @@ A "find the flare" quest for ManiaPlanet / Trackmania maps: one live HUD
 panel, silent MediaTracker triggers that report claims, and durable storage in
 Cloudflare D1.
 
-> Run your own worker. `https://flare-hunt.tomekdot.workers.dev` is the
-> author's demo deployment and is locked with an `OWNER_KEY`: requests without
-> its `access` key get a "deploy your own" notice and never reach the database.
-> Deploying your own copy takes a few minutes, needs no key, and keeps every
-> claim in your database. Your own copy is open unless you set `OWNER_KEY`
-> yourself.
+> Run your own worker. There is no shared public instance: every map or server
+> must deploy its own copy and use its own `https://<name>.<subdomain>.workers.dev`
+> URL, so players on one map never consume another owner's Cloudflare quota or
+> write to someone else's database. Deploying takes a few minutes and needs no
+> access key; set `OWNER_KEY` if you want to lock your deployment.
 
 ## What you get
 
@@ -100,8 +99,16 @@ or pass a date it supports for the local run only:
 6. In Trackmania 2020 add `&game=tm2020` to every manialink URL, trigger clips
    included - see the section below.
 
-The panel polls `/next` every 2 s and `/board` every 10 s, so claims made by
-the triggers show up on the panel within a couple of seconds.
+The panel polls `/next` every 5 s and `/board` every 30 s, so claims made by
+the triggers show up on the panel within a few seconds. After 2 minutes with
+no progress it slows down to 15 s / 60 s, and once every flare is found it
+stops polling entirely. This keeps a public map inside Cloudflare's free tier
+for as long as possible: roughly 80-100 worker requests per player for a
+5-minute run, so about 1000 five-minute players fit in the 100k requests/day
+free Workers quota. Longer sessions or bigger crowds need the paid Workers
+plan (with a spending limit set in the Cloudflare dashboard).
+- Polling only writes to D1 when a player row is created or the display name
+  changes; idle panels cost reads, not writes.
 
 ## Trackmania 2020
 

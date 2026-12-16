@@ -6,8 +6,8 @@ to the worker, which stores it durably in D1.
 
 ## 1. What is already deployed
 
-- Worker: `https://flare-hunt.tomekdot.workers.dev`
-- The author's worker is locked with an `OWNER_KEY` secret: every URL must
+- Worker: `<worker>` (your own `https://<name>.<subdomain>.workers.dev`)
+- If the deployment is locked with an `OWNER_KEY` secret, every URL must
   carry `&access=<OWNER_KEY>` (the pages forward it to `/next`, `/board` and
   `/claim` automatically). URLs without the key only show a "demo worker,
   deploy your own" notice and never touch D1. Self-hosted copies have no
@@ -115,7 +115,7 @@ between players except the worker's database.
 ## 6. Checking results
 
 ```
-https://flare-hunt.tomekdot.workers.dev/board?quest=1
+<worker>/board?quest=1
 ```
 
 returns the round, every row (`login`, `name`, `points`, completion time) and
