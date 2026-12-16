@@ -5,15 +5,19 @@ panel, silent MediaTracker triggers that report claims, and durable storage in
 Cloudflare D1.
 
 > Run your own worker. `https://flare-hunt.tomekdot.workers.dev` is the
-> author's demo deployment: do not point your map or server at it. Deploying
-> your own copy takes a few minutes and keeps every claim in your database.
+> author's demo deployment and is locked with an `OWNER_KEY`: requests without
+> its `access` key get a "deploy your own" notice and never reach the database.
+> Deploying your own copy takes a few minutes, needs no key, and keeps every
+> claim in your database. Your own copy is open unless you set `OWNER_KEY`
+> yourself.
 
 ## What you get
 
 - One compact yellow-glass panel at the top of the screen: next flare,
-  progress (`2/10`), run time, leader, your own rank and a `CLAIMED! +N` flash.
+  progress (`2/10`), run time, leader, your own rank, a `CLAIMED! +N` flash and
+  your finish time once the set is complete.
 - Flare hints: name a flare once (`/labels`) and every player sees
-  `NEXT #3  UNDER THE BRIDGE`.
+  `NEXT #3  UNDER THE BRIDGE`. Without names the panel shows `NEXT #3`.
 - Trigger clips that claim a flare silently, with a retry so a busy moment or
   a shared IP cannot eat the claim. Nothing is drawn over the car.
 - Durable D1 storage keyed by round: redeploying the worker never touches the
@@ -52,6 +56,29 @@ Local development:
 wrangler dev --local
 ```
 
+### Optional owner lock (demo deployments)
+
+Set a secret to lock a deployment so only URLs carrying `&access=KEY` work:
+
+```bash
+wrangler secret put OWNER_KEY
+```
+
+With `OWNER_KEY` set, `/flare.xml` and `/ml/claim` requested without the key
+return a small "demo worker, deploy your own" notice and write nothing to D1;
+API routes return `403`. The key is read from the page URL and forwarded
+automatically to `/next`, `/board` and `/claim`, so only the MediaTracker
+URLs need `&access=KEY`. `/labels` and `/reset` still use their own `key=`
+for `RESET_TOKEN` (`&access=KEY&key=RESET_TOKEN`). Leave `OWNER_KEY` unset
+for an open self-hosted worker. Rotate the key by running
+`wrangler secret put OWNER_KEY` again and updating the URLs.
+
+If wrangler refuses to start with `This Worker requires compatibility date
+"2026-12-15", but the newest date supported by this server binary is ...`,
+your installed wrangler is older than `wrangler.toml`. Either upgrade wrangler
+or pass a date it supports for the local run only:
+`wrangler dev --local --compatibility-date=2026-11-24`.
+
 ## Use it on a map
 
 1. Main panel (one clip, on map start):
@@ -70,21 +97,21 @@ wrangler dev --local
    max 18 characters (that is the field width in the panel).
 5. If the game still shows an old page, append `&v=2` (or a new number): the
    game caches manialinks by URL.
-
-In Trackmania 2020 every manialink URL needs `&game=tm2020`, including the
-trigger clips. Without it the page uses the ManiaPlanet 4 lookup and the
-script stops with `Invalid access to parameter ... LocalUser`.
+6. In Trackmania 2020 add `&game=tm2020` to every manialink URL, trigger clips
+   included - see the section below.
 
 The panel polls `/next` every 2 s and `/board` every 10 s, so claims made by
 the triggers show up on the panel within a couple of seconds.
 
 ## Trackmania 2020
 
-Append `&game=tm2020` to the manialink URLs. In that mode the page uses
-`UserMgr.MainUserWebServicesInfo` (`Login` / `DisplayName`) because `LocalUser` can be a Null
-object in TM2020 contexts. ManiaPlanet 4 keeps the plain `LocalUser` lookup.
-If the game gives the page no profile at all, the panel shows `NO PROFILE`
-instead of crashing.
+Append `&game=tm2020` to every manialink URL, the trigger clips too. In
+Trackmania 2020 the page cannot read `LocalUser` at all (the script stops with
+`Invalid access to parameter ... LocalUser`), so that variant reads the login
+and the name from `UserMgr.MainUserWebServicesInfo` instead: `UserMgr.MainUser`
+is a `CUserV2` without `Login`/`DisplayName`. ManiaPlanet 4 keeps the plain
+`LocalUser` lookup and must not use the flag. If the game gives the page no
+profile at all, the panel shows `NO PROFILE` instead of crashing.
 
 ## Layout
 
@@ -122,9 +149,15 @@ instead of crashing.
 - A token must be between `1` and `count`; out-of-range claims are rejected.
 - Writes are damped by a best-effort in-memory throttle. Workers scale across
   isolates, so treat it as a damper, not a hard quota.
-- There is no account system: anyone who knows your worker URL can read
-  `/board` and claim for their own login. For a private event, use your own
-  deployment and share the URL only with your players.
+- `MAX_PLAYERS` (worker var, default `300`) caps how many new players a round
+  can create across all quests. A new login beyond the cap gets `429 full`
+  and the panel shows `SERVER FULL`; existing players keep playing. This
+  bounds D1 growth even if the URL with `access` leaks. Raise it in
+  `wrangler.toml` if your event needs more (check your Cloudflare plan limits:
+  the free Workers plan allows 100k requests/day and D1 100k rows written/day).
+- There is no account system: anyone who has the full URL (including
+  `access`) can read `/board` and claim for their own login. For a private
+  event, use your own deployment and share the URL only with your players.
 
 ## Redeploy
 

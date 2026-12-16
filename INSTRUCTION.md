@@ -7,9 +7,17 @@ to the worker, which stores it durably in D1.
 ## 1. What is already deployed
 
 - Worker: `https://flare-hunt.tomekdot.workers.dev`
-- Manialink page:
-  `https://gist.githubusercontent.com/tomekdot/87c9be54e1ccdef8c4bb8cf9d16ae60b/raw/flare.xml`
+- The author's worker is locked with an `OWNER_KEY` secret: every URL must
+  carry `&access=<OWNER_KEY>` (the pages forward it to `/next`, `/board` and
+  `/claim` automatically). URLs without the key only show a "demo worker,
+  deploy your own" notice and never touch D1. Self-hosted copies have no
+  `OWNER_KEY` and need no `access` parameter.
+- Manialink pages are served by that worker (`/flare.xml`, `/ml/claim`); the
+  old `gist.githubusercontent.com/...` page is obsolete, do not use it.
 - Storage: Cloudflare D1 `flare-hunt-db` (survives worker redeploys)
+- `MAX_PLAYERS` (in `wrangler.toml`, default 300 per round across all quests)
+  refuses brand-new players once the round is full (`429 full`, panel shows
+  `SERVER FULL`); existing players are never blocked.
 
 ## 2. URL variants
 
@@ -38,9 +46,16 @@ add `&panel=1` if you want a slim top banner that hides itself after 2.5 s.
 polls `/next` every 2 s and `/board` every 10 s, so it updates itself when a
 flare is claimed.
 
-In Trackmania 2020 add `&game=tm2020` to every manialink URL: the page then
-uses `UserMgr.MainUserWebServicesInfo` when `LocalUser` is Null. ManiaPlanet 4 needs no extra
-parameter.
+On the author's locked worker append `&access=<OWNER_KEY>` to every
+manialink URL (panel and every trigger, e.g.
+`<worker>/flare.xml?quest=1&count=10&access=KEY&v=11` and
+`<worker>/ml/claim?quest=1&token=N&access=KEY&v=11`). For `/labels` and
+`/reset`, `access` is the owner lock and `key` remains `RESET_TOKEN`.
+
+In Trackmania 2020 add `&game=tm2020` to every manialink URL. That variant
+reads the login and the name from `UserMgr.MainUserWebServicesInfo`, because a
+TM2020 page cannot touch `LocalUser` and `UserMgr.MainUser` has no `Login`
+field. ManiaPlanet 4 needs no extra parameter and must not use the flag.
 
 ## 3. In the map editor (MediaTracker)
 
@@ -90,7 +105,7 @@ several players behind one router can all claim.
 
 Works on a server as long as:
 
-- the URL is public (gist is),
+- the worker URL is public and reachable from every player's machine,
 - the clips are in the in-game group,
 - the server does not block custom manialinks.
 
@@ -105,7 +120,8 @@ https://flare-hunt.tomekdot.workers.dev/board?quest=1
 
 returns the round, every row (`login`, `name`, `points`, completion time) and
 the token labels. `/board?quest=1&format=text` returns the fixed-width leader
-line the in-game panel reads.
+line the in-game panel reads; add `&login=X` to append that player's rank and
+points at the end of the line.
 
 A token can be claimed only once per player (`INSERT OR IGNORE` on
 `(quest, round, token, login)`), so a repeated trigger cannot inflate the score.

@@ -2,6 +2,12 @@ name = "flare-hunt"
 main = "src/index.js"
 compatibility_date = "2026-12-15"
 
+[vars]
+# New players allowed per round across all quests on this worker; keeps D1
+# bounded even if the demo access key leaks. Existing players are never
+# blocked mid-round.
+MAX_PLAYERS = "300"
+
 # ManiaScript manialink pages live as plain XML files imported as text.
 [[rules]]
 type = "Text"

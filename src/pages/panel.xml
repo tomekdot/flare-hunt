@@ -125,7 +125,7 @@ main() {
     if (ClaimDone == False) {
       if (HasLogin) {
         if (ClaimReq == Null) {
-          ClaimReq = Http.CreateGet("{{API}}/claim?quest={{QUEST}}&token={{CLAIM_TOKEN}}&login=" ^ TL::URLEncode(Login) ^ "&name=" ^ TL::URLEncode(Nick), False);
+          ClaimReq = Http.CreateGet("{{API}}/claim?quest={{QUEST}}{{KEY_QS}}&token={{CLAIM_TOKEN}}&login=" ^ TL::URLEncode(Login) ^ "&name=" ^ TL::URLEncode(Nick), False);
         }
         if (ClaimReq.IsCompleted) {
           Http.Destroy(ClaimReq);
@@ -136,7 +136,7 @@ main() {
     } else {
       if (HasLogin && NextReq == Null && BoardReq == Null && (Now - LastNext) >= 2000) {
         LastNext = Now;
-        NextReq = Http.CreateGet("{{API}}/next?quest={{QUEST}}&login=" ^ TL::URLEncode(Login) ^ "&name=" ^ TL::URLEncode(Nick) ^ "&count={{COUNT}}&format=text", False);
+        NextReq = Http.CreateGet("{{API}}/next?quest={{QUEST}}{{KEY_QS}}&login=" ^ TL::URLEncode(Login) ^ "&name=" ^ TL::URLEncode(Nick) ^ "&count={{COUNT}}&format=text", False);
       }
       if (NextReq != Null && NextReq.IsCompleted) {
         if (NextReq.StatusCode == 200 && TL::Length(NextReq.Result) >= 32) {
@@ -165,13 +165,15 @@ main() {
             FlashUntil = Now + 2500;
           }
           LastDone = Done;
+        } else if (NextReq.StatusCode == 429) {
+          TargetLabel.Value = "$sSERVER FULL";
         }
         Http.Destroy(NextReq);
         NextReq = Null;
       }
       if (HasLogin && NextReq == Null && BoardReq == Null && (Now - LastBoard) >= 10000) {
         LastBoard = Now;
-        BoardReq = Http.CreateGet("{{API}}/board?quest={{QUEST}}&login=" ^ TL::URLEncode(Login) ^ "&format=text", False);
+        BoardReq = Http.CreateGet("{{API}}/board?quest={{QUEST}}{{KEY_QS}}&login=" ^ TL::URLEncode(Login) ^ "&format=text", False);
       }
       if (BoardReq != Null && BoardReq.IsCompleted) {
         if (BoardReq.StatusCode == 200 && TL::Length(BoardReq.Result) >= 24) {

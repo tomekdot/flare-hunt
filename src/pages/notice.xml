@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- ManiaScript manialink: shown when the author's demo worker is called
+     without its access key. Legacy syntax only (posn / sizen, RRGGBBAA),
+     ASCII only. -->
+<manialink>
+  <frame id="notice" posn="-60 55 0" sizen="120 16">
+    <quad posn="0 0 0" sizen="120 16" halign="left" valign="bottom" bgcolor="000000CC"/>
+    <quad posn="0 15.7 1" sizen="120 0.3" halign="left" valign="bottom" bgcolor="FFCC00CC"/>
+    <label posn="60 11 2" sizen="110 3" halign="center" valign="center" text="$sFLARE-HUNT DEMO WORKER" textsize="1.8" textcolor="FFEE33"/>
+    <label posn="60 7 2" sizen="110 2.4" halign="center" valign="center" text="This URL is only the author's demo." textsize="1.15" textcolor="FFFFFF"/>
+    <label posn="60 3.6 2" sizen="110 2.4" halign="center" valign="center" text="Deploy your own worker to use flare-hunt." textsize="1.15" textcolor="FFFFFF"/>
+  </frame>
+</manialink>

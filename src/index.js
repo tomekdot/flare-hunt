@@ -23,6 +23,7 @@
 
 import { panelPage } from './pages/panel.js';
 import { silentClaimPage, claimBanner } from './pages/claim.js';
+import { noticePage } from './pages/notice.js';
 
 const SAFE_LOGIN = /[^A-Za-z0-9._\-]/g;
 
@@ -140,15 +141,40 @@ function nextFor(quest, round, count, claimed, labels) {
   };
 }
 
+// Hard cap on new players per round, across all quests on this worker. It is
+// the last line of defence for a public demo deployment: even if the access
+// key leaks, D1 cannot grow without bound. Existing players are never turned
+// away; only creating a brand new score row can be refused.
+function maxPlayers(env) {
+  return Math.max(1, parseInt(env.MAX_PLAYERS || '300', 10) || 300);
+}
+
 // Touch (or create) the round row for a player without touching points.
 // The login is the identity; the name is display only and refreshed when the
-// client sends a non-empty one.
-function touchScore(env, quest, round, login, now, name) {
-  return env.DB.prepare(
-    'INSERT INTO scores (quest, round, login, name, points, started_at, updated_at, completed_at) VALUES (?1, ?2, ?3, ?5, 0, ?4, ?4, 0) ' +
-    'ON CONFLICT(quest, round, login) DO UPDATE SET updated_at = excluded.updated_at, ' +
-    'name = CASE WHEN excluded.name != \'\' THEN excluded.name ELSE scores.name END'
+// client sends a non-empty one. Returns false when a new player is rejected
+// because the round is full.
+async function touchScore(env, quest, round, login, now, name) {
+  const existing = await env.DB.prepare(
+    'SELECT 1 AS found FROM scores WHERE quest = ?1 AND round = ?2 AND login = ?3'
+  ).bind(quest, round, login).first();
+  if (!existing) {
+    const used = await env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM scores WHERE round = ?1'
+    ).bind(round).first();
+    if (used && used.n >= maxPlayers(env)) return false;
+    await env.DB.prepare(
+      'INSERT INTO scores (quest, round, login, name, points, started_at, updated_at, completed_at) VALUES (?1, ?2, ?3, ?5, 0, ?4, ?4, 0) ' +
+      'ON CONFLICT(quest, round, login) DO UPDATE SET updated_at = excluded.updated_at, ' +
+      'name = CASE WHEN excluded.name != \'\' THEN excluded.name ELSE scores.name END'
+    ).bind(quest, round, login, now, name || '').run();
+    return true;
+  }
+  await env.DB.prepare(
+    'UPDATE scores SET updated_at = ?4, ' +
+    'name = CASE WHEN ?5 != \'\' THEN ?5 ELSE name END ' +
+    'WHERE quest = ?1 AND round = ?2 AND login = ?3'
   ).bind(quest, round, login, now, name || '').run();
+  return true;
 }
 
 // The live panel polls often, so the polling endpoints avoid a write on every
@@ -168,7 +194,7 @@ async function touchScoreThrottled(env, quest, round, login, now, name) {
     'SELECT updated_at FROM scores WHERE quest = ?1 AND round = ?2 AND login = ?3'
   ).bind(quest, round, login).first();
   if (!row) return touchScore(env, quest, round, login, now, name);
-  if (now - row.updated_at < 10) return;
+  if (now - row.updated_at < 10) return true;
   return touchScore(env, quest, round, login, now, name);
 }
 
@@ -249,6 +275,21 @@ export default {
       );
     }
 
+    // Optional owner lock for the author's demo deployment. Self-hosted copies
+    // leave OWNER_KEY unset and stay open. A manialink page forwards the key
+    // from its own URL into its /next, /board and /claim calls (see KEY_QS).
+    const ownerKey = env.OWNER_KEY || '';
+    const access = url.searchParams.get('access') || '';
+    if (ownerKey && access !== ownerKey) {
+      if (p === '/flare.xml' || p === '/ml/claim') {
+        return new Response(noticePage(), { headers: ML_HEADERS });
+      }
+      return new Response('this is a demo worker - deploy your own flare-hunt\n', {
+        status: 403,
+        headers: { 'content-type': 'text/plain; charset=utf-8' }
+      });
+    }
+
     const quest = Math.max(1, Math.min(99, parseInt(url.searchParams.get('quest') || '1', 10) || 1));
 
     if (p === '/flare.xml') {
@@ -265,7 +306,7 @@ export default {
       // switches to the Trackmania 2020 user lookup (UserMgr).
       const silent = url.searchParams.get('panel') !== '1';
       const game = url.searchParams.get('game') === 'tm2020' ? 'tm2020' : 'mp4';
-      const xml = silent ? silentClaimPage(url.origin, quest, token, game) : claimBanner(url.origin, quest, token, game);
+      const xml = silent ? silentClaimPage(url.origin, quest, token, game, access) : claimBanner(url.origin, quest, token, game, access);
       return new Response(xml, { headers: ML_HEADERS });
     }
 
@@ -274,8 +315,9 @@ export default {
       const login = clean(url.searchParams.get('login'));
       if (!login) return new Response('bad request', { status: 400 });
       const count = Math.max(1, Math.min(200, parseInt(url.searchParams.get('count') || '10', 10) || 10));
+      const ok = await touchScoreThrottled(env, quest, round, login, Math.floor(Date.now() / 1000), cleanName(url.searchParams.get('name')));
+      if (!ok) return new Response('full', { status: 429 });
       await ensureQuest(env, quest, count);
-      await touchScoreThrottled(env, quest, round, login, Math.floor(Date.now() / 1000), cleanName(url.searchParams.get('name')));
       const claimed = await claimedTokens(env, quest, round, login);
       const labels = await labelsFor(env, quest);
       const nx = nextFor(quest, round, count, claimed, labels);
@@ -294,7 +336,8 @@ export default {
       const expected = q && q.expected ? q.expected : 0;
       if (expected > 0 && token > expected) return new Response('bad request: token', { status: 400 });
       const now = Math.floor(Date.now() / 1000);
-      await touchScore(env, quest, round, login, now, cleanName(url.searchParams.get('name')));
+      const ok = await touchScore(env, quest, round, login, now, cleanName(url.searchParams.get('name')));
+      if (!ok) return new Response('full', { status: 429 });
       const ins = await env.DB.prepare(
         'INSERT OR IGNORE INTO claims (quest, round, token, login, created_at) VALUES (?1, ?2, ?3, ?4, ?5)'
       ).bind(quest, round, token, login, now).run();
@@ -325,8 +368,9 @@ export default {
       if (!login) return new Response('bad request', { status: 400 });
       const count = Math.max(1, Math.min(200, parseInt(url.searchParams.get('count') || '10', 10) || 10));
       const now = Math.floor(Date.now() / 1000);
+      const ok = await touchScoreThrottled(env, quest, round, login, now, cleanName(url.searchParams.get('name')));
+      if (!ok) return new Response('full', { status: 429 });
       await ensureQuest(env, quest, count);
-      await touchScoreThrottled(env, quest, round, login, now, cleanName(url.searchParams.get('name')));
       const claimed = await claimedTokens(env, quest, round, login);
       const labels = await labelsFor(env, quest);
       const nx = nextFor(quest, round, count, claimed, labels);
@@ -344,7 +388,8 @@ export default {
       const login = clean(url.searchParams.get('login'));
       if (!login) return new Response('bad request', { status: 400 });
       if (helloLimited(login)) return new Response('slow down', { status: 429 });
-      await touchScore(env, quest, round, login, Math.floor(Date.now() / 1000), cleanName(url.searchParams.get('name')));
+      const ok = await touchScore(env, quest, round, login, Math.floor(Date.now() / 1000), cleanName(url.searchParams.get('name')));
+      if (!ok) return new Response('full', { status: 429 });
       return new Response('hello ' + login);
     }
 

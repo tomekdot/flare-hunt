@@ -37,7 +37,7 @@ main() {
     if (State != Null) State.Value = "NO PROFILE";
     HideAt = Now + 2500;
   } else {
-    Url = "{{API}}/claim?quest={{QUEST}}&token={{TOKEN}}&login=" ^ TL::URLEncode(Login) ^ "&name=" ^ TL::URLEncode(Nick);
+    Url = "{{API}}/claim?quest={{QUEST}}{{KEY_QS}}&token={{TOKEN}}&login=" ^ TL::URLEncode(Login) ^ "&name=" ^ TL::URLEncode(Nick);
   }
   while (True) {
     if (Login != "" && Attempts < 3) {

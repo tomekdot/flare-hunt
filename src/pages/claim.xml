@@ -18,7 +18,7 @@
         // used to lose the claim for good. Three quick attempts fit inside the
         // ~1.5 s trigger clip.
         if (Login != "") {
-            Url = "{{API}}/claim?quest={{QUEST}}&token={{TOKEN}}&login=" ^ TL::URLEncode(Login) ^ "&name=" ^ TL::URLEncode(Nick);
+            Url = "{{API}}/claim?quest={{QUEST}}{{KEY_QS}}&token={{TOKEN}}&login=" ^ TL::URLEncode(Login) ^ "&name=" ^ TL::URLEncode(Nick);
             while (Attempts < 3) {
                 if (Req == Null && Now >= RetryAt) {
                     Attempts = Attempts + 1;
