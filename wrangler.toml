@@ -6,7 +6,7 @@ compatibility_date = "2026-12-15"
 # New players allowed per round across all quests on this worker; keeps D1
 # bounded even if the demo access key leaks. Existing players are never
 # blocked mid-round.
-MAX_PLAYERS = "300"
+MAX_PLAYERS = "1000"
 
 # ManiaScript manialink pages live as plain XML files imported as text.
 [[rules]]

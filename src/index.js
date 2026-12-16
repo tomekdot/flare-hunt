@@ -146,7 +146,7 @@ function nextFor(quest, round, count, claimed, labels) {
 // key leaks, D1 cannot grow without bound. Existing players are never turned
 // away; only creating a brand new score row can be refused.
 function maxPlayers(env) {
-  return Math.max(1, parseInt(env.MAX_PLAYERS || '300', 10) || 300);
+  return Math.max(1, parseInt(env.MAX_PLAYERS || '1000', 10) || 1000);
 }
 
 // Touch (or create) the round row for a player without touching points.

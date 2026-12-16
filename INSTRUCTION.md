@@ -15,7 +15,7 @@ to the worker, which stores it durably in D1.
 - Manialink pages are served by that worker (`/flare.xml`, `/ml/claim`); the
   old `gist.githubusercontent.com/...` page is obsolete, do not use it.
 - Storage: Cloudflare D1 `flare-hunt-db` (survives worker redeploys)
-- `MAX_PLAYERS` (in `wrangler.toml`, default 300 per round across all quests)
+- `MAX_PLAYERS` (in `wrangler.toml`, 1000 per round across all quests)
   refuses brand-new players once the round is full (`429 full`, panel shows
   `SERVER FULL`); existing players are never blocked.
 
@@ -43,8 +43,9 @@ claim for somebody else by opening the URL. `/ml/claim` draws nothing at all;
 add `&panel=1` if you want a slim top banner that hides itself after 2.5 s.
 
 `quest` separates independent hunts (one number per map or event). The panel
-polls `/next` every 2 s and `/board` every 10 s, so it updates itself when a
-flare is claimed.
+polls `/next` every 5 s and `/board` every 30 s (slower after 2 min without
+progress, and stops once all flares are found), so it updates itself when a
+flare is claimed without burning the free request quota.
 
 On the author's locked worker append `&access=<OWNER_KEY>` to every
 manialink URL (panel and every trigger, e.g.

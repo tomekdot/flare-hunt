@@ -156,7 +156,7 @@ profile at all, the panel shows `NO PROFILE` instead of crashing.
 - A token must be between `1` and `count`; out-of-range claims are rejected.
 - Writes are damped by a best-effort in-memory throttle. Workers scale across
   isolates, so treat it as a damper, not a hard quota.
-- `MAX_PLAYERS` (worker var, default `300`) caps how many new players a round
+- `MAX_PLAYERS` (worker var, default `1000`) caps how many new players a round
   can create across all quests. A new login beyond the cap gets `429 full`
   and the panel shows `SERVER FULL`; existing players keep playing. This
   bounds D1 growth even if the URL with `access` leaks. Raise it in
