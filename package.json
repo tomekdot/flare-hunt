@@ -1,0 +1,8 @@
+{
+  "name": "flare-hunt",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --import ./tests/register.mjs tests/worker.test.mjs"
+  }
+}

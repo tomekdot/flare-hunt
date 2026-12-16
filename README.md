@@ -166,6 +166,19 @@ profile at all, the panel shows `NO PROFILE` instead of crashing.
   `access`) can read `/board` and claim for their own login. For a private
   event, use your own deployment and share the URL only with your players.
 
+## Tests
+
+```bash
+npm test
+```
+
+The suite runs on Node 24 with zero dependencies: `node:test` plus Node's
+built-in `sqlite`, and `tests/register.mjs` loads the `.xml` / `.txt` templates
+the same way Wrangler's Text rule does. It covers the owner key gate, both
+game user lookups, claim idempotency, token validation, `MAX_PLAYERS`, the
+per-login throttle, polling intervals, idle-write avoidance, labels, reset,
+board formatting and the HUD.
+
 ## Redeploy
 
 ```bash
