@@ -55,6 +55,20 @@ Local development:
 wrangler dev --local
 ```
 
+### Daily leaderboard clip
+
+Add a second Manialink block in its own MediaTracker clip with
+`https://YOUR-WORKER/ml/board?quest=1` (plus `&access=KEY` on a locked
+deployment). It shows the top 10 of the current round and refreshes every 10 s.
+
+### Changing the flare count
+
+The first request for a quest stores its `count`. Later values are ignored
+unless the request carries `key=RESET_TOKEN`, so after adding or removing
+flares open once:
+`/next?quest=1&login=YOU&count=12&key=RESET_TOKEN`
+(plus `&access=KEY` on a locked deployment), then update the panel URL.
+
 ### Optional owner lock (demo deployments)
 
 Set a secret to lock a deployment so only URLs carrying `&access=KEY` work:

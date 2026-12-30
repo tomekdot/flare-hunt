@@ -24,6 +24,7 @@
 import { panelPage } from './pages/panel.js';
 import { silentClaimPage, claimBanner } from './pages/claim.js';
 import { noticePage } from './pages/notice.js';
+import { boardPage } from './pages/board.js';
 
 const SAFE_LOGIN = /[^A-Za-z0-9._\-]/g;
 
@@ -78,11 +79,14 @@ function helloLimited(login) {
   return tooFast('hello|' + login, 2000);
 }
 
-// djb2: small, stable, good enough to shuffle tokens.
+// djb2 plus a murmur3 finalizer. djb2 alone barely mixes keys that differ
+// in the last characters, so the daily order kept repeating.
 function hashKey(s) {
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
-  return h;
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
 }
 
 // One rotation slot. Daily ("2026-12-15") unless ROUND_HOURS shortens it,
@@ -180,13 +184,21 @@ async function touchScore(env, quest, round, login, now, name) {
 // The live panel polls often, so the polling endpoints avoid a write on every
 // request: the quest row is written once (or when the flare count changes) and
 // the score row only when it is first created or the display name changes.
-async function ensureQuest(env, quest, count) {
+// Returns the flare count in force. The first request sets it; after that only
+// the owner (key=RESET_TOKEN) can change it, so a stranger's ?count=1 cannot
+// shorten or break the hunt for everybody else.
+async function ensureQuest(env, quest, count, key) {
   const row = await env.DB.prepare('SELECT expected FROM quests WHERE quest = ?1').bind(quest).first();
   if (!row) {
-    await env.DB.prepare('INSERT INTO quests (quest, expected) VALUES (?1, ?2)').bind(quest, count).run();
-  } else if (row.expected !== count) {
+    await env.DB.prepare('INSERT OR IGNORE INTO quests (quest, expected) VALUES (?1, ?2)').bind(quest, count).run();
+    return count;
+  }
+  const owner = !!env.RESET_TOKEN && key === env.RESET_TOKEN;
+  if (row.expected > 0 && !owner) return row.expected;
+  if (row.expected !== count) {
     await env.DB.prepare('UPDATE quests SET expected = ?2 WHERE quest = ?1').bind(quest, count).run();
   }
+  return count;
 }
 
 // Polling must not cause a D1 write every few seconds: once the player has a
@@ -269,6 +281,7 @@ export default {
         '/claim?quest=1&token=3&login=X\n' +
         '/next?quest=1&login=X&count=10    next flare (shared order in the round)\n' +
         '/next?...&format=text            fixed-width line for the panel\n' +
+        '/ml/board?quest=1                daily top 10 for its own clip\n' +
         '/board?quest=1                   JSON leaderboard with completion time\n' +
         '/board?quest=1&format=text       fixed-width leader line\n' +
         '/labels?quest=1                  JSON flare hints (token -> label)\n' +
@@ -284,7 +297,7 @@ export default {
     const ownerKey = env.OWNER_KEY || '';
     const access = url.searchParams.get('access') || '';
     if (ownerKey && access !== ownerKey) {
-      if (p === '/flare.xml' || p === '/ml/claim') {
+      if (p === '/flare.xml' || p === '/ml/claim' || p === '/ml/board') {
         return new Response(noticePage(), { headers: ML_HEADERS });
       }
       return new Response('this is a demo worker - deploy your own flare-hunt\n', {
@@ -299,6 +312,10 @@ export default {
       const claim = Math.max(0, parseInt(url.searchParams.get('claim') || '0', 10) || 0);
       const count = Math.max(1, Math.min(200, parseInt(url.searchParams.get('count') || '10', 10) || 10));
       return new Response(panelPage(url, quest, claim, count), { headers: ML_HEADERS });
+    }
+
+    if (p === '/ml/board') {
+      return new Response(boardPage(url.origin, quest, access), { headers: ML_HEADERS });
     }
 
     if (p === '/ml/claim') {
@@ -317,10 +334,10 @@ export default {
       // One short line for the in-game HUD label: it polls this every ~2 s.
       const login = clean(url.searchParams.get('login'));
       if (!login) return new Response('bad request', { status: 400 });
-      const count = Math.max(1, Math.min(200, parseInt(url.searchParams.get('count') || '10', 10) || 10));
+      let count = Math.max(1, Math.min(200, parseInt(url.searchParams.get('count') || '10', 10) || 10));
       const ok = await touchScoreThrottled(env, quest, round, login, Math.floor(Date.now() / 1000), cleanName(url.searchParams.get('name')));
       if (!ok) return new Response('full', { status: 429 });
-      await ensureQuest(env, quest, count);
+      count = await ensureQuest(env, quest, count, url.searchParams.get('key'));
       const claimed = await claimedTokens(env, quest, round, login);
       const labels = await labelsFor(env, quest);
       const nx = nextFor(quest, round, count, claimed, labels);
@@ -369,11 +386,11 @@ export default {
     if (p === '/next') {
       const login = clean(url.searchParams.get('login'));
       if (!login) return new Response('bad request', { status: 400 });
-      const count = Math.max(1, Math.min(200, parseInt(url.searchParams.get('count') || '10', 10) || 10));
+      let count = Math.max(1, Math.min(200, parseInt(url.searchParams.get('count') || '10', 10) || 10));
       const now = Math.floor(Date.now() / 1000);
       const ok = await touchScoreThrottled(env, quest, round, login, now, cleanName(url.searchParams.get('name')));
       if (!ok) return new Response('full', { status: 429 });
-      await ensureQuest(env, quest, count);
+      count = await ensureQuest(env, quest, count, url.searchParams.get('key'));
       const claimed = await claimedTokens(env, quest, round, login);
       const labels = await labelsFor(env, quest);
       const nx = nextFor(quest, round, count, claimed, labels);
@@ -398,6 +415,12 @@ export default {
 
     if (p === '/board') {
       const rows = await boardRows(env, quest, round);
+      if (url.searchParams.get('format') === 'table') {
+        // For /ml/board: name(16) points(3) time(5) per player, no separators.
+        return textLine(rows.filter(r => r.points > 0).map(r =>
+          asciiField(r.name, 16, '--') + padNum(r.points, 3) +
+          (r.durationMs > 0 ? mmss(r.durationMs / 1000) : '--:--')).join(''));
+      }
       if (url.searchParams.get('format') === 'text') {
         // The panel sends its login so the line can also say where that player
         // stands ("YOU #3/12"); the suffix is optional and appended at the end.
@@ -443,7 +466,8 @@ export default {
 
     if (p === '/reset') {
       // Protected round reset: clears this quest's claims and scores for the
-      // current round so the order is shuffled from scratch.
+      // current round. The flare order does not change: it depends only on quest,
+      // round and token.
       const given = url.searchParams.get('key') || '';
       const expected = env.RESET_TOKEN || '';
       if (!expected || given !== expected) return new Response('forbidden', { status: 403 });

@@ -186,7 +186,7 @@ test('labels are ASCII, capped at 18 chars, and writes need RESET_TOKEN', async 
   assert.equal(read.labels['1'], 'Under the bridge');
 
   const line = (await call(env, '/next?quest=7&login=lab&count=2&format=text')).text;
-  assert.match(line, /Under the bridge/);
+  assert.match(line, /Under the bridge|Tunel/);
   assert.equal(line.includes(String.fromCharCode(0)), false);
 
   const clear = await call(env, '/labels?quest=7&key=r3s3t&clear=1');
@@ -243,4 +243,32 @@ test('root help and unknown route', async () => {
   assert.equal(root.status, 200);
   assert.match(root.text, /round:/);
   assert.equal((await call(env, '/nope')).status, 404);
+});
+
+test('only the owner can change the flare count', async () => {
+  const { env } = makeEnv({ RESET_TOKEN: 's3' });
+  const total = async q => (await call(env, '/next?quest=1&login=a&' + q)).text;
+  assert.equal(JSON.parse(await total('count=10')).count, 10);
+  assert.equal(JSON.parse(await total('count=1')).count, 10);
+  assert.equal(JSON.parse(await total('count=8&key=s3')).count, 8);
+});
+
+test('flare order varies from round to round', async t => {
+  t.mock.timers.enable({ apis: ['Date'] });
+  const { env } = makeEnv();
+  const orders = new Set();
+  for (let day = 0; day < 60; day++) {
+    t.mock.timers.setTime(Date.UTC(2027, 0, 1 + day, 12));
+    orders.add(JSON.parse((await call(env, '/next?quest=1&login=a&count=10')).text).order.join());
+  }
+  assert.ok(orders.size > 55, 'only ' + orders.size + ' distinct orders');
+});
+
+test('daily board page and its fixed-width table', async () => {
+  const { env } = makeEnv();
+  assert.match((await call(env, '/ml/board?quest=1')).text, /format=table/);
+  assert.equal((await call(env, '/board?quest=1&format=table')).text, '');
+  await call(env, '/next?quest=1&login=tab&count=2');
+  await call(env, '/claim?quest=1&token=1&login=tab&name=Tab');
+  assert.equal((await call(env, '/board?quest=1&format=table')).text, 'Tab'.padEnd(16) + '001--:--');
 });
