@@ -32,13 +32,13 @@
     <!-- Warm gold flare: only yellow-amber layers, no dark backing. Sizes are
          kept small on purpose: a rot=45 quad spans size*sqrt(2), so a bigger
          glow would leave the 110x22 panel at the pulse peak. -->
-    <quad id="fl1" posn="10.5 11.0 2" sizen="8.2 8.2" halign="center" valign="center" rot="45" bgcolor="FF990048"/>
-    <quad id="fl2" posn="10.5 11.0 3" sizen="6.4 6.4" halign="center" valign="center" rot="45" bgcolor="FFCC0066"/>
-    <quad id="fl3" posn="10.5 11.0 4" sizen="4.6 4.6" halign="center" valign="center" rot="45" bgcolor="FFEE4499"/>
-    <quad id="fl4" posn="10.5 11.0 5" sizen="2.8 2.8" halign="center" valign="center" rot="45" bgcolor="FFEE44DD"/>
-    <quad id="fl5" posn="10.5 11.0 6" sizen="1.2 1.2" halign="center" valign="center" rot="45" bgcolor="FFFFFFFF"/>
-    <quad id="rayH" posn="10.5 11.0 4" sizen="11 0.45" halign="center" valign="center" bgcolor="FFCC00BB"/>
-    <quad id="rayV" posn="10.5 11.0 4" sizen="0.45 10" halign="center" valign="center" bgcolor="FFCC00BB"/>
+    <quad id="fl1" posn="10.5 8.0 2" sizen="6.6 6.6" halign="center" valign="center" rot="45" bgcolor="FF990048"/>
+    <quad id="fl2" posn="10.5 8.0 3" sizen="5.1 5.1" halign="center" valign="center" rot="45" bgcolor="FFCC0066"/>
+    <quad id="fl3" posn="10.5 8.0 4" sizen="3.7 3.7" halign="center" valign="center" rot="45" bgcolor="FFEE4499"/>
+    <quad id="fl4" posn="10.5 8.0 5" sizen="2.2 2.2" halign="center" valign="center" rot="45" bgcolor="FFEE44DD"/>
+    <quad id="fl5" posn="10.5 8.0 6" sizen="1 1" halign="center" valign="center" rot="45" bgcolor="FFFFFFFF"/>
+    <quad id="rayH" posn="10.5 8.0 4" sizen="8.8 0.4" halign="center" valign="center" bgcolor="FFCC00BB"/>
+    <quad id="rayV" posn="10.5 8.0 4" sizen="0.4 8" halign="center" valign="center" bgcolor="FFCC00BB"/>
 
     <label id="target" posn="21 12.6 3" sizen="58 2.4" halign="left" valign="center" text="$sSCANNING..." textsize="1.4" textcolor="FFEE33"/>
     <label id="time" posn="107 12.6 3" sizen="28 2.4" halign="right" valign="center" text="$sTIME 00:00" textsize="1.35" textcolor="FFFFFF"/>
