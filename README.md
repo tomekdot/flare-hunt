@@ -61,6 +61,22 @@ Add a second Manialink block in its own MediaTracker clip with
 `https://YOUR-WORKER/ml/board?quest=1` (plus `&access=KEY` on a locked
 deployment). It shows the top 10 of the current round and refreshes every 10 s.
 
+### Season and all-time records clips
+
+Two more optional Manialink blocks, each in its own MediaTracker clip:
+
+- `https://YOUR-WORKER/ml/season?quest=1` - current calendar month (UTC)
+  ranking, built from every round of the month: total points first, then
+  completed runs, then best completion time. It survives the daily reset and
+  only starts over on the 1st of each month.
+- `https://YOUR-WORKER/ml/records?quest=1` - all-time top 10 fastest completed
+  runs across every round, with the run time and the `MM-DD` date of the round.
+  It never resets; old rounds stay in D1.
+
+Both refresh every 10 s and read no player profile, so they work on ManiaPlanet
+4 and Trackmania 2020 without `&game=tm2020` (add `&access=KEY` on a locked
+deployment).
+
 ### Changing the flare count
 
 The first request for a quest stores its `count`. Later values are ignored
@@ -170,6 +186,13 @@ profile at all, the panel shows `NO PROFILE` instead of crashing.
 | `/board?quest=1` | JSON leaderboard with completion time |
 | `/board?quest=1&format=text` | Fixed-width leader line |
 | `/board?quest=1&format=text&login=X` | Same line plus `rank` and `points` at the end |
+| `/ml/board?quest=1` | Daily top 10 manialink for its own clip |
+| `/ml/season?quest=1` | Season (calendar month, UTC) top 10 manialink |
+| `/ml/records?quest=1` | All-time fastest completed runs manialink |
+| `/season?quest=1` | JSON season ranking: total points, completed runs, best time |
+| `/season?quest=1&format=table` | Season fixed-width table (`name(16) points(4) bestTime(5)`) |
+| `/records?quest=1` | JSON all-time fastest completed runs across all rounds |
+| `/records?quest=1&format=table` | Records fixed-width table (`name(16) time(5) MM-DD(5)`) |
 | `/labels?quest=1` | JSON flare hints (`token -> label`) |
 | `/labels?quest=1&key=SECRET&set=1:Tunnel,2:Bridge` | Name the flares (needs `RESET_TOKEN`) |
 | `/hello?quest=1&login=X` | Records that a player viewed the board |

@@ -124,6 +124,18 @@ the token labels. `/board?quest=1&format=text` returns the fixed-width leader
 line the in-game panel reads; add `&login=X` to append that player's rank and
 points at the end of the line.
 
+Season and records (useful as extra board clips):
+
+- `<worker>/ml/season?quest=1` - current calendar month (UTC) ranking across all
+  daily rounds of that month, ordered by total points, completed runs, best
+  completion time. It is independent of the daily reset and starts over on the
+  first day of the next month.
+- `<worker>/ml/records?quest=1` - all-time top 10 fastest completed runs from
+  every round, with the run time and the `MM-DD` date. Never resets.
+- JSON: `/season?quest=1`, `/records?quest=1`; fixed-width tables with
+  `&format=table`. Both pages read no player profile, so no `&game=tm2020` is
+  needed on Trackmania 2020.
+
 A token can be claimed only once per player (`INSERT OR IGNORE` on
 `(quest, round, token, login)`), so a repeated trigger cannot inflate the score.
 

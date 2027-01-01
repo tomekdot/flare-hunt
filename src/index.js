@@ -28,6 +28,8 @@ import { panelPage } from './pages/panel.js';
 import { silentClaimPage, claimBanner } from './pages/claim.js';
 import { noticePage } from './pages/notice.js';
 import { boardPage } from './pages/board.js';
+import { seasonPage } from './pages/season.js';
+import { recordsPage } from './pages/records.js';
 import { helpPage } from './pages/help.js';
 import locText from './pages/flare.loc';
 
@@ -103,6 +105,12 @@ function roundKey(env) {
   return hours >= 24 ? iso.slice(0, 10) : iso.slice(0, 13).replace('T', '-');
 }
 
+// A season is the calendar month (UTC) of the current round. Daily rounds
+// share the "YYYY-MM" prefix, so one month of scores is the season.
+function seasonKey(round) {
+  return String(round).slice(0, 7);
+}
+
 async function boardRows(env, quest, round) {
   const res = await env.DB.prepare(
     'SELECT login, name, points, started_at, completed_at FROM scores WHERE quest = ?1 AND round = ?2 ' +
@@ -115,6 +123,47 @@ async function boardRows(env, quest, round) {
     startedAt: r.started_at,
     completedAt: r.completed_at,
     durationMs: r.completed_at > 0 ? (r.completed_at - r.started_at) * 1000 : 0
+  }));
+}
+
+// Season ranking: every round whose key starts with the season month,
+// summed per player. Primary: total flares found. Ties: more completed runs,
+// then the fastest completed run. Rounds and scores stay in D1, so this view
+// survives daily resets without any extra table.
+async function seasonRows(env, quest, season) {
+  const res = await env.DB.prepare(
+    'SELECT login, name, points, completed, best_seconds FROM (' +
+    '  SELECT login, MAX(name) AS name, SUM(points) AS points, ' +
+    '    SUM(CASE WHEN completed_at > 0 THEN 1 ELSE 0 END) AS completed, ' +
+    '    MIN(CASE WHEN completed_at > 0 THEN completed_at - started_at END) AS best_seconds ' +
+    '  FROM scores WHERE quest = ?1 AND round LIKE ?2 GROUP BY login' +
+    ') WHERE points > 0 ' +
+    'ORDER BY points DESC, completed DESC, (best_seconds IS NULL) ASC, best_seconds ASC, login ASC LIMIT 10'
+  ).bind(String(quest), season + '%').all();
+  return (res.results || []).map(r => ({
+    login: r.login,
+    name: r.name || r.login,
+    points: r.points,
+    completed: r.completed,
+    durationMs: r.best_seconds == null ? 0 : Math.max(0, r.best_seconds) * 1000
+  }));
+}
+
+// All-time records: the 10 fastest completed runs across every round. Never
+// reset by the daily round change; each row remembers the round it came from.
+async function recordRows(env, quest) {
+  const res = await env.DB.prepare(
+    'SELECT login, name, round, started_at, completed_at FROM scores ' +
+    'WHERE quest = ?1 AND completed_at > 0 ' +
+    'ORDER BY (completed_at - started_at) ASC, completed_at ASC, login ASC LIMIT 10'
+  ).bind(String(quest)).all();
+  return (res.results || []).map(r => ({
+    login: r.login,
+    name: r.name || r.login,
+    round: r.round,
+    startedAt: r.started_at,
+    completedAt: r.completed_at,
+    durationMs: Math.max(0, r.completed_at - r.started_at) * 1000
   }));
 }
 
@@ -287,6 +336,10 @@ export default {
         '/next?quest=1&login=X&count=10    next flare (shared order in the round)\n' +
         '/next?...&format=text            fixed-width line for the panel\n' +
         '/ml/board?quest=1                daily top 10 for its own clip\n' +
+        '/ml/season?quest=1               season (month) top 10 for its own clip\n' +
+        '/ml/records?quest=1              all-time fastest runs for its own clip\n' +
+        '/season?quest=1                  JSON season ranking (calendar month, UTC)\n' +
+        '/records?quest=1                 JSON all-time fastest completed runs\n' +
         '/help.xml                        how-to-play sign, localized from /flare.loc\n' +
         '/flare.loc                       translations used by /help.xml\n' +
         '/board?quest=1                   JSON leaderboard with completion time\n' +
@@ -304,7 +357,7 @@ export default {
     const ownerKey = env.OWNER_KEY || '';
     const access = url.searchParams.get('access') || '';
     if (ownerKey && access !== ownerKey) {
-      if (p === '/flare.xml' || p === '/ml/claim' || p === '/ml/board' || p === '/help.xml') {
+      if (p === '/flare.xml' || p === '/ml/claim' || p === '/ml/board' || p === '/ml/season' || p === '/ml/records' || p === '/help.xml') {
         return new Response(noticePage(), { headers: ML_HEADERS });
       }
       return new Response('this is a demo worker - deploy your own flare-hunt\n', {
@@ -323,6 +376,14 @@ export default {
 
     if (p === '/ml/board') {
       return new Response(boardPage(url.origin, quest, access), { headers: ML_HEADERS });
+    }
+
+    if (p === '/ml/season') {
+      return new Response(seasonPage(url.origin, quest, access, seasonKey(round)), { headers: ML_HEADERS });
+    }
+
+    if (p === '/ml/records') {
+      return new Response(recordsPage(url.origin, quest, access), { headers: ML_HEADERS });
     }
 
     if (p === '/help.xml') {
@@ -446,6 +507,29 @@ export default {
       }
       const labels = await labelsFor(env, quest);
       return json({ quest, round, rows, labels });
+    }
+
+    if (p === '/season') {
+      const season = seasonKey(round);
+      const rows = await seasonRows(env, quest, season);
+      if (url.searchParams.get('format') === 'table') {
+        // name(16) seasonPoints(4) bestTime(5) per player, 25 chars.
+        return textLine(rows.map(r =>
+          asciiField(r.name, 16, '--') + padNum(r.points, 4) +
+          (r.completed > 0 ? mmss(r.durationMs / 1000) : '--:--')).join(''));
+      }
+      return json({ quest, season, rows });
+    }
+
+    if (p === '/records') {
+      const rows = await recordRows(env, quest);
+      if (url.searchParams.get('format') === 'table') {
+        // name(16) time(5) round MM-DD(5) per run, 26 chars.
+        return textLine(rows.map(r =>
+          asciiField(r.name, 16, '--') + mmss(r.durationMs / 1000) +
+          String(r.round).slice(5, 10)).join(''));
+      }
+      return json({ quest, rows });
     }
 
     if (p === '/labels') {

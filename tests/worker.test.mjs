@@ -339,3 +339,86 @@ test('help page respects the owner lock and tm2020 skips LocalUser', async () =>
   assert.equal((await call(locked.env, '/help.xml?access=sekret')).status, 200);
   assert.equal((await call(locked.env, '/flare.loc')).status, 403);
 });
+
+test('season ranking sums rounds of the month and keeps the best time', async () => {
+  const { env, raw } = makeEnv();
+  const season = new Date().toISOString().slice(0, 7);
+  const prev = new Date(Date.now() - 32 * 86400000).toISOString().slice(0, 7);
+  const ins = raw.prepare(
+    'INSERT INTO scores (quest, round, login, name, points, started_at, updated_at, completed_at) VALUES (?,?,?,?,?,?,?,?)'
+  );
+  ins.run('1', season + '-01', 'alice', 'Alice', 3, 1000, 1000, 0);
+  ins.run('1', season + '-02', 'alice', 'Alice', 2, 2000, 2060, 2060);
+  ins.run('1', season + '-01', 'bob', 'Bob', 5, 1000, 1120, 1120);
+  ins.run('1', prev + '-15', 'carol', 'Carol', 10, 1000, 1050, 1050);
+
+  const res = await call(env, '/season?quest=1');
+  assert.equal(res.status, 200);
+  const data = JSON.parse(res.text);
+  assert.equal(data.season, season);
+  assert.deepEqual(data.rows.map(r => r.login), ['alice', 'bob']);
+  assert.equal(data.rows[0].points, 5);
+  assert.equal(data.rows[0].completed, 1);
+  assert.equal(data.rows[0].durationMs, 60000);
+  assert.equal(data.rows[1].durationMs, 120000);
+
+  const table = (await call(env, '/season?quest=1&format=table')).text;
+  assert.equal(table,
+    'Alice'.padEnd(16) + '0005' + '01:00' +
+    'Bob'.padEnd(16) + '0005' + '02:00');
+
+  const ml = (await call(env, '/ml/season?quest=1')).text;
+  assert.equal(ml.includes('{{'), false);
+  assert.match(ml, /FLARE HUNT - SEASON /);
+  assert.match(ml, new RegExp('FLARE HUNT - SEASON ' + season));
+  assert.match(ml, /\/season\?quest=1&format=table/);
+  assert.match(ml, /posn="/);
+  assert.match(ml, /sizen="/);
+  assert.doesNotMatch(ml, /\bpos="/);
+  assert.doesNotMatch(ml, /\bsize="/);
+  assert.equal(/[^\x00-\x7F]/.test(ml), false);
+});
+
+test('all-time records list the fastest completed runs across rounds', async () => {
+  const { env, raw } = makeEnv();
+  const ins = raw.prepare(
+    'INSERT INTO scores (quest, round, login, name, points, started_at, updated_at, completed_at) VALUES (?,?,?,?,?,?,?,?)'
+  );
+  ins.run('1', '2027-01-02', 'alice', 'Alice', 10, 5000, 5060, 5060);
+  ins.run('1', '2027-01-01', 'bob', 'Bob', 10, 1000, 1120, 1120);
+  ins.run('1', '2027-01-03', 'dave', 'Dave', 10, 2000, 2090, 2090);
+  ins.run('1', '2027-01-03', 'eve', 'Eve', 9, 2000, 2000, 0);
+
+  const data = JSON.parse((await call(env, '/records?quest=1')).text);
+  assert.deepEqual(data.rows.map(r => r.login), ['alice', 'dave', 'bob']);
+  assert.equal(data.rows[0].durationMs, 60000);
+  assert.equal(data.rows[0].round, '2027-01-02');
+
+  const table = (await call(env, '/records?quest=1&format=table')).text;
+  assert.equal(table,
+    'Alice'.padEnd(16) + '01:00' + '01-02' +
+    'Dave'.padEnd(16) + '01:30' + '01-03' +
+    'Bob'.padEnd(16) + '02:00' + '01-01');
+
+  const ml = (await call(env, '/ml/records?quest=1')).text;
+  assert.equal(ml.includes('{{'), false);
+  assert.match(ml, /FLARE HUNT - RECORDS/);
+  assert.match(ml, /\/records\?quest=1&format=table/);
+  assert.match(ml, /posn="/);
+  assert.match(ml, /sizen="/);
+  assert.doesNotMatch(ml, /\bpos="/);
+  assert.doesNotMatch(ml, /\bsize="/);
+  assert.equal(/[^\x00-\x7F]/.test(ml), false);
+});
+
+test('season and records pages respect the owner lock and forward access', async () => {
+  const { env } = makeEnv({ OWNER_KEY: 'sekret' });
+  assert.equal((await call(env, '/season?quest=1')).status, 403);
+  assert.equal((await call(env, '/records?quest=1')).status, 403);
+  assert.match((await call(env, '/ml/season?quest=1')).text, /FLARE-HUNT DEMO WORKER/);
+  assert.match((await call(env, '/ml/records?quest=1')).text, /FLARE-HUNT DEMO WORKER/);
+  const season = await call(env, '/ml/season?quest=1&access=sekret');
+  assert.match(season.text, /\/season\?quest=1&access=sekret&format=table/);
+  const records = await call(env, '/ml/records?quest=1&access=sekret');
+  assert.match(records.text, /\/records\?quest=1&access=sekret&format=table/);
+});

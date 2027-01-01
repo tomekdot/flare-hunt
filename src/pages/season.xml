@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- Season leaderboard (current calendar month, all rounds summed) for its
+     own MediaTracker clip. Legacy syntax, ASCII only. -->
+<manialink>
+  <frame posn="0 5 0">
+    <quad posn="0 0 0" sizen="96 62" halign="center" valign="center" bgcolor="000000AA"/>
+    <label posn="0 27 2" sizen="88 4" halign="center" valign="center" text="$sFLARE HUNT - SEASON {{SEASON}}" textsize="2.2" textcolor="FFEE33"/>
+    <label id="status" posn="0 -27 2" sizen="88 3" halign="center" valign="center" text="$sLOADING..." textsize="1.2" textcolor="CCCCCC"/>
+    <label id="rank0" posn="-45 19.0 2" sizen="8 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFEE33"/>
+    <label id="name0" posn="-36 19.0 2" sizen="42 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFEE33"/>
+    <label id="pts0" posn="26 19.0 2" sizen="10 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="time0" posn="46 19.0 2" sizen="16 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="rank1" posn="-45 14.6 2" sizen="8 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="name1" posn="-36 14.6 2" sizen="42 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="pts1" posn="26 14.6 2" sizen="10 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="time1" posn="46 14.6 2" sizen="16 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="rank2" posn="-45 10.2 2" sizen="8 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="name2" posn="-36 10.2 2" sizen="42 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="pts2" posn="26 10.2 2" sizen="10 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="time2" posn="46 10.2 2" sizen="16 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="rank3" posn="-45 5.8 2" sizen="8 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="name3" posn="-36 5.8 2" sizen="42 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="pts3" posn="26 5.8 2" sizen="10 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="time3" posn="46 5.8 2" sizen="16 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="rank4" posn="-45 1.4 2" sizen="8 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="name4" posn="-36 1.4 2" sizen="42 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="pts4" posn="26 1.4 2" sizen="10 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="time4" posn="46 1.4 2" sizen="16 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="rank5" posn="-45 -3.0 2" sizen="8 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="name5" posn="-36 -3.0 2" sizen="42 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="pts5" posn="26 -3.0 2" sizen="10 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="time5" posn="46 -3.0 2" sizen="16 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="rank6" posn="-45 -7.4 2" sizen="8 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="name6" posn="-36 -7.4 2" sizen="42 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="pts6" posn="26 -7.4 2" sizen="10 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="time6" posn="46 -7.4 2" sizen="16 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="rank7" posn="-45 -11.8 2" sizen="8 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="name7" posn="-36 -11.8 2" sizen="42 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="pts7" posn="26 -11.8 2" sizen="10 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="time7" posn="46 -11.8 2" sizen="16 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="rank8" posn="-45 -16.2 2" sizen="8 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="name8" posn="-36 -16.2 2" sizen="42 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="pts8" posn="26 -16.2 2" sizen="10 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="time8" posn="46 -16.2 2" sizen="16 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="rank9" posn="-45 -20.6 2" sizen="8 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="name9" posn="-36 -20.6 2" sizen="42 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="pts9" posn="26 -20.6 2" sizen="10 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+    <label id="time9" posn="46 -20.6 2" sizen="16 4" halign="right" valign="center" text="" textsize="1.6" textcolor="FFFFFF"/>
+  </frame>
+
+  <script><!--
+#Include "TextLib" as TL
+
+main() {
+  declare CHttpRequest Req = Null;
+  declare Integer Last = Now - 10000;
+  while (True) {
+    if (Req == Null && Now - Last >= 10000) {
+      Last = Now;
+      Req = Http.CreateGet("{{API}}/season?quest={{QUEST}}{{KEY_QS}}&format=table", False);
+    }
+    if (Req != Null && Req.IsCompleted) {
+      declare CMlLabel Status = (Page.GetFirstChild("status") as CMlLabel);
+      if (Req.StatusCode == 200) {
+        // One line per player: 25 chars = name(16) points(4) best time(5).
+        declare Integer Total = TL::Length(Req.Result) / 25;
+        for (I, 0, 9) {
+          declare CMlLabel Rank = (Page.GetFirstChild("rank" ^ I) as CMlLabel);
+          declare CMlLabel Name = (Page.GetFirstChild("name" ^ I) as CMlLabel);
+          declare CMlLabel Pts = (Page.GetFirstChild("pts" ^ I) as CMlLabel);
+          declare CMlLabel Time = (Page.GetFirstChild("time" ^ I) as CMlLabel);
+          if (I < Total) {
+            declare Text Row = TL::SubText(Req.Result, I * 25, 25);
+            Rank.Value = "$s" ^ (I + 1) ^ ".";
+            Name.Value = "$s" ^ TL::Trim(TL::SubText(Row, 0, 16));
+            Pts.Value = "$s" ^ TL::ToInteger(TL::SubText(Row, 16, 4));
+            Time.Value = "$s" ^ TL::SubText(Row, 20, 5);
+          } else {
+            Rank.Value = "";
+            Name.Value = "";
+            Pts.Value = "";
+            Time.Value = "";
+          }
+        }
+        if (Total == 0) Status.Value = "$sNO SCORES THIS SEASON";
+        else Status.Value = "";
+      } else {
+        Status.Value = "$sNO CONNECTION";
+      }
+      Http.Destroy(Req);
+      Req = Null;
+    }
+    yield;
+  }
+}
+  --></script>
+</manialink>
