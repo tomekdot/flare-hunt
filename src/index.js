@@ -11,6 +11,9 @@
 //   GET /next?...&format=text          fixed-width line for the in-game panel
 //   GET /board?quest=1                 JSON leaderboard with completion time
 //   GET /board?...&format=text         fixed-width leader line
+//   GET /ml/board?quest=1               daily top 10 manialink for its own clip
+//   GET /help.xml                       how-to-play sign, localized per player
+//   GET /flare.loc                      raw translations used by /help.xml
 //   GET /hello?quest=1&login=X          records that a player viewed the page
 //   GET /reset?quest=1&key=SECRET       clears the current round (RESET_TOKEN secret)
 //   GET /                              short help
@@ -25,6 +28,8 @@ import { panelPage } from './pages/panel.js';
 import { silentClaimPage, claimBanner } from './pages/claim.js';
 import { noticePage } from './pages/notice.js';
 import { boardPage } from './pages/board.js';
+import { helpPage } from './pages/help.js';
+import locText from './pages/flare.loc';
 
 const SAFE_LOGIN = /[^A-Za-z0-9._\-]/g;
 
@@ -282,6 +287,8 @@ export default {
         '/next?quest=1&login=X&count=10    next flare (shared order in the round)\n' +
         '/next?...&format=text            fixed-width line for the panel\n' +
         '/ml/board?quest=1                daily top 10 for its own clip\n' +
+        '/help.xml                        how-to-play sign, localized from /flare.loc\n' +
+        '/flare.loc                       translations used by /help.xml\n' +
         '/board?quest=1                   JSON leaderboard with completion time\n' +
         '/board?quest=1&format=text       fixed-width leader line\n' +
         '/labels?quest=1                  JSON flare hints (token -> label)\n' +
@@ -297,7 +304,7 @@ export default {
     const ownerKey = env.OWNER_KEY || '';
     const access = url.searchParams.get('access') || '';
     if (ownerKey && access !== ownerKey) {
-      if (p === '/flare.xml' || p === '/ml/claim' || p === '/ml/board') {
+      if (p === '/flare.xml' || p === '/ml/claim' || p === '/ml/board' || p === '/help.xml') {
         return new Response(noticePage(), { headers: ML_HEADERS });
       }
       return new Response('this is a demo worker - deploy your own flare-hunt\n', {
@@ -316,6 +323,15 @@ export default {
 
     if (p === '/ml/board') {
       return new Response(boardPage(url.origin, quest, access), { headers: ML_HEADERS });
+    }
+
+    if (p === '/help.xml') {
+      const game = url.searchParams.get('game') === 'tm2020' ? 'tm2020' : 'mp4';
+      return new Response(helpPage(game), { headers: ML_HEADERS });
+    }
+
+    if (p === '/flare.loc') {
+      return new Response(locText, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store, max-age=0' } });
     }
 
     if (p === '/ml/claim') {

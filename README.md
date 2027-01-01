@@ -69,6 +69,21 @@ flares open once:
 `/next?quest=1&login=YOU&count=12&key=RESET_TOKEN`
 (plus `&access=KEY` on a locked deployment), then update the panel URL.
 
+### How-to-play sign and translations
+
+Add another Manialink block in its own MediaTracker clip with
+`https://YOUR-WORKER/help.xml` (plus `&access=KEY` on a locked deployment).
+It is a milky glass sign in the same style as the live panel: `DAILY MAP
+EVENT` above `FLARE HUNT`, the four steps and the footer. It needs no API
+calls and works on any server.
+
+The texts live in `src/pages/flare.loc` (plain `[lang]` sections with
+`key=value` lines, ASCII only, English fallback). The worker serves the file
+at `/flare.loc` and bakes every non-English section into `/help.xml`; the
+page picks the language from `LocalUser.Language`. To add a language, add a
+section to `flare.loc` and redeploy. In Trackmania 2020 add `&game=tm2020` to
+the URL to skip the LocalUser lookup (English labels stay).
+
 ### Optional owner lock (demo deployments)
 
 Set a secret to lock a deployment so only URLs carrying `&access=KEY` work:

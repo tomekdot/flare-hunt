@@ -1,0 +1,110 @@
+# Flare Hunt translations for the /help.xml how-to-play manialink.
+# Plain text, ASCII only (the in-game manialink cannot show other characters).
+# One [lang] section per game language (ISO 639-1 code, as in
+# LocalUser.Language). Keys: tag, title, s1h/s1t .. s4h/s4t, footer.
+# The worker serves this file at /flare.loc and bakes it into /help.xml.
+# English is the fallback for any language that is not listed here.
+
+[en]
+tag=DAILY MAP EVENT
+title=FLARE HUNT
+s1h=SEARCH
+s1t=Explore the map and find each hidden yellow flare.
+s2h=CLAIM
+s2t=Drive through the flare trigger. CLAIMED! shows when it counts.
+s3h=TRACK
+s3t=The panel shows the NEXT flare, your progress and your run time.
+s4h=WIN
+s4t=Find all flares as fast as you can. Fastest time tops today's top 10.
+footer=SAME ORDER FOR ALL  |  YOUR OWN PROGRESS AND TIME  |  TOP 10 DAILY
+
+[pl]
+tag=DZIENNE WYDARZENIE NA MAPIE
+title=FLARE HUNT
+s1h=SZUKAJ
+s1t=Zwiedzaj mape i znajdz kazda ukryta zolta flare.
+s2h=ZALICZ
+s2t=Przejedz przez trigger flary. CLAIMED! pojawi sie, gdy zostanie policzone.
+s3h=SPRAWDZAJ
+s3t=Panel pokazuje NASTEPNA flare, twoj postep i czas przejazdu.
+s4h=WYGRYWAJ
+s4t=Znajdz wszystkie flary jak najszybciej. Najlepszy czas na dzisiejszym top 10.
+footer=TA SAMA KOLEJNOSC DLA WSZYSTKICH  |  WLASNY POSTEP I CZAS  |  TOP 10 DNIA
+
+[de]
+tag=TAEGLICHES MAP-EVENT
+title=FLARE HUNT
+s1h=SUCHEN
+s1t=Erkunde die Karte und finde jede versteckte gelbe Flare.
+s2h=ABHOLEN
+s2t=Fahre durch den Flare-Trigger. CLAIMED! erscheint, wenn es zaehlt.
+s3h=VERFOLGEN
+s3t=Das Panel zeigt die NAECHSTE Flare, deinen Fortschritt und deine Zeit.
+s4h=SIEGEN
+s4t=Finde alle Flare so schnell du kannst. Die beste Zeit fuehrt die Top 10 an.
+footer=GLEICHE REIHENFOLGE FUER ALLE  |  EIGENER FORTSCHRITT UND ZEIT  |  TOP 10 TAEGLICH
+
+[fr]
+tag=EVENEMENT QUOTIDIEN DE LA MAP
+title=FLARE HUNT
+s1h=CHERCHER
+s1t=Explore la map et trouve chaque flare jaune cachee.
+s2h=VALIDER
+s2t=Passe dans le declencheur de la flare. CLAIMED! s'affiche quand c'est compte.
+s3h=SUIVRE
+s3t=Le panneau montre la PROCHAINE flare, ta progression et ton temps.
+s4h=GAGNER
+s4t=Trouve toutes les flares le plus vite possible. Le meilleur temps mene le top 10.
+footer=MEME ORDRE POUR TOUS  |  PROGRESSION ET TEMPS PERSONNELS  |  TOP 10 DU JOUR
+
+[es]
+tag=EVENTO DIARIO DEL MAPA
+title=FLARE HUNT
+s1h=BUSCAR
+s1t=Explora el mapa y encuentra cada flare amarilla escondida.
+s2h=RECLAMAR
+s2t=Cruza el disparador de la flare. CLAIMED! aparece cuando cuenta.
+s3h=SIGUE
+s3t=El panel muestra la SIGUIENTE flare, tu progreso y tu tiempo.
+s4h=GANA
+s4t=Encuentra todas las flares lo antes posible. El mejor tiempo lidera el top 10.
+footer=MISMO ORDEN PARA TODOS  |  TU PROPIO PROGRESO Y TIEMPO  |  TOP 10 DIARIO
+
+[it]
+tag=EVENTO GIORNALIERO DELLA MAPPA
+title=FLARE HUNT
+s1h=CERCA
+s1t=Esplora la mappa e trova ogni flare gialla nascosta.
+s2h=CONQUISTA
+s2t=Attraversa il trigger della flare. CLAIMED! appare quando conta.
+s3h=SEGUI
+s3t=Il pannello mostra la PROSSIMA flare, i tuoi progressi e il tuo tempo.
+s4h=VINCI
+s4t=Trova tutte le flare il piu veloce possibile. Il miglior tempo guida la top 10.
+footer=STESSO ORDINE PER TUTTI  |  PROGRESSI E TEMPO TUOI  |  TOP 10 DEL GIORNO
+
+[pt]
+tag=EVENTO DIARIO DO MAPA
+title=FLARE HUNT
+s1h=PROCURAR
+s1t=Explore o mapa e encontre cada flare amarela escondida.
+s2h=RECLAMAR
+s2t=Passe pelo gatilho da flare. CLAIMED! aparece quando conta.
+s3h=ACOMPANHAR
+s3t=O painel mostra a PROXIMA flare, o seu progresso e o seu tempo.
+s4h=VENCER
+s4t=Encontre todas as flares o mais rapido que puder. O melhor tempo lidera o top 10.
+footer=MESMA ORDEM PARA TODOS  |  PROGRESSO E TEMPO PROPRIOS  |  TOP 10 DIARIO
+
+[nl]
+tag=DAGELIJKS MAP-EVENEMENT
+title=FLARE HUNT
+s1h=ZOEKEN
+s1t=Verken de map en vind elke verborgen gele flare.
+s2h=CLAIMEN
+s2t=Rij door de flare-trigger. CLAIMED! verschijnt als het telt.
+s3h=VOLGEN
+s3t=Het paneel toont de VOLGENDE flare, je voortgang en je tijd.
+s4h=WINNEN
+s4t=Vind alle flares zo snel als je kunt. De snelste tijd staat bovenaan de top 10.
+footer=ZELFDE VOLGORDE VOOR IEDEREEN  |  EIGEN VOORTGANG EN TIJD  |  TOP 10 PER DAG

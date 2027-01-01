@@ -11,7 +11,7 @@ MAX_PLAYERS = "1000"
 # ManiaScript manialink pages live as plain XML files imported as text.
 [[rules]]
 type = "Text"
-globs = ["**/*.xml"]
+globs = ["**/*.xml", "**/*.loc"]
 fallthrough = true
 
 # Durable state lives in D1 (SQLite), so a claim written in 2026 is still

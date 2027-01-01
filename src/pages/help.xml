@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- How-to-play sign for the map, as its own MediaTracker Manialink clip.
+     Milky glass over the game world, same look as the live panel.
+     Legacy syntax only (posn / sizen, RRGGBBAA colours), ASCII only.
+     Text defaults to English; the script picks the player's language from
+     LocalUser.Language using the translations hosted in /flare.loc. -->
+<manialink>
+  <frame id="howto" posn="-80 -42 0" sizen="160 105">
+    <quad posn="0 0 0" sizen="160 105" halign="left" valign="bottom" bgcolor="FFFFFF1C"/>
+    <quad posn="0 104.7 6" sizen="160 0.3" halign="left" valign="bottom" bgcolor="FFCC0080"/>
+    <quad posn="0 105 6" sizen="160 0.14" halign="left" valign="bottom" bgcolor="FFFFFF66"/>
+    <quad posn="0 0 6" sizen="160 0.14" halign="left" valign="bottom" bgcolor="FFFFFF44"/>
+    <quad posn="0 0 6" sizen="0.14 105" halign="left" valign="bottom" bgcolor="FFFFFF44"/>
+    <quad posn="159.86 0 6" sizen="0.14 105" halign="left" valign="bottom" bgcolor="FFFFFF44"/>
+
+    <label id="tag" posn="80 95 3" sizen="148 4" halign="center" valign="center" text="$sDAILY MAP EVENT" textsize="1.5" textcolor="FFEE33"/>
+    <label id="title" posn="80 82.5 3" sizen="150 9" halign="center" valign="center" text="$sFLARE HUNT" textsize="4.2" textcolor="FFE44C"/>
+    <quad posn="14 73 2" sizen="132 0.12" halign="left" valign="bottom" bgcolor="FFFFFF44"/>
+
+    <quad posn="6 55.4 1" sizen="148 11.6" halign="left" valign="bottom" bgcolor="FFFFFF12"/>
+    <quad posn="6 55.4 2" sizen="0.5 11.6" halign="left" valign="bottom" bgcolor="FFCC00CC"/>
+    <quad posn="9.5 57.2 2" sizen="7.2 7.2" halign="left" valign="bottom" bgcolor="FFCC00E6"/>
+    <label posn="13.1 60.8 3" sizen="7.2 7.2" halign="center" valign="center" text="$s1" textsize="1.9" textcolor="10162B"/>
+    <label id="s1h" posn="20 60.8 3" sizen="25 7.2" halign="left" valign="center" text="$sSEARCH" textsize="1.5" textcolor="FFEE33"/>
+    <label id="s1t" posn="46 60.8 3" sizen="105 7.2" halign="left" valign="center" text="$sExplore the map and find each hidden yellow flare." textsize="1.1" textcolor="FFFFFF"/>
+
+    <quad posn="6 42.1 1" sizen="148 11.6" halign="left" valign="bottom" bgcolor="FFFFFF12"/>
+    <quad posn="6 42.1 2" sizen="0.5 11.6" halign="left" valign="bottom" bgcolor="FFCC00CC"/>
+    <quad posn="9.5 43.9 2" sizen="7.2 7.2" halign="left" valign="bottom" bgcolor="FFCC00E6"/>
+    <label posn="13.1 47.5 3" sizen="7.2 7.2" halign="center" valign="center" text="$s2" textsize="1.9" textcolor="10162B"/>
+    <label id="s2h" posn="20 47.5 3" sizen="25 7.2" halign="left" valign="center" text="$sCLAIM" textsize="1.5" textcolor="FFEE33"/>
+    <label id="s2t" posn="46 47.5 3" sizen="105 7.2" halign="left" valign="center" text="$sDrive through the flare trigger. CLAIMED! shows when it counts." textsize="1.1" textcolor="FFFFFF"/>
+
+    <quad posn="6 28.8 1" sizen="148 11.6" halign="left" valign="bottom" bgcolor="FFFFFF12"/>
+    <quad posn="6 28.8 2" sizen="0.5 11.6" halign="left" valign="bottom" bgcolor="FFCC00CC"/>
+    <quad posn="9.5 30.6 2" sizen="7.2 7.2" halign="left" valign="bottom" bgcolor="FFCC00E6"/>
+    <label posn="13.1 34.2 3" sizen="7.2 7.2" halign="center" valign="center" text="$s3" textsize="1.9" textcolor="10162B"/>
+    <label id="s3h" posn="20 34.2 3" sizen="25 7.2" halign="left" valign="center" text="$sTRACK" textsize="1.5" textcolor="FFEE33"/>
+    <label id="s3t" posn="46 34.2 3" sizen="105 7.2" halign="left" valign="center" text="$sThe panel shows the NEXT flare, your progress and your run time." textsize="1.1" textcolor="FFFFFF"/>
+
+    <quad posn="6 15.5 1" sizen="148 11.6" halign="left" valign="bottom" bgcolor="FFFFFF12"/>
+    <quad posn="6 15.5 2" sizen="0.5 11.6" halign="left" valign="bottom" bgcolor="FFCC00CC"/>
+    <quad posn="9.5 17.3 2" sizen="7.2 7.2" halign="left" valign="bottom" bgcolor="FFCC00E6"/>
+    <label posn="13.1 20.9 3" sizen="7.2 7.2" halign="center" valign="center" text="$s4" textsize="1.9" textcolor="10162B"/>
+    <label id="s4h" posn="20 20.9 3" sizen="25 7.2" halign="left" valign="center" text="$sWIN" textsize="1.5" textcolor="FFEE33"/>
+    <label id="s4t" posn="46 20.9 3" sizen="105 7.2" halign="left" valign="center" text="$sFind all flares as fast as you can. Fastest time tops today's top 10." textsize="1.1" textcolor="FFFFFF"/>
+
+    <label id="footer" posn="80 9.6 3" sizen="148 3.6" halign="center" valign="center" text="$sSAME ORDER FOR ALL  |  YOUR OWN PROGRESS AND TIME  |  TOP 10 DAILY" textsize="1.05" textcolor="FFEE33"/>
+    <label posn="80 4.0 3" sizen="148 2.6" halign="center" valign="center" text="$sflare-hunt.tomekdot.workers.dev" textsize="0.9" textcolor="C8D2EA"/>
+  </frame>
+  <script><!--
+#Include "TextLib" as TL
+
+main() {
+{{LABELS}}
+{{LANG_SCRIPT}}
+}
+  --></script>
+</manialink>

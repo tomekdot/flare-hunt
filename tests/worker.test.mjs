@@ -272,3 +272,70 @@ test('daily board page and its fixed-width table', async () => {
   await call(env, '/claim?quest=1&token=1&login=tab&name=Tab');
   assert.equal((await call(env, '/board?quest=1&format=table')).text, 'Tab'.padEnd(16) + '001--:--');
 });
+
+test('how-to-play sign is legacy manialink, glass style and ASCII only', async () => {
+  const { env } = makeEnv();
+  const res = await call(env, '/help.xml');
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/xml/);
+  assert.match(res.text, /<manialink>/);
+  assert.match(res.text, /posn="/);
+  assert.match(res.text, /sizen="/);
+  assert.doesNotMatch(res.text, /\bpos="/);
+  assert.doesNotMatch(res.text, /\bsize="/);
+  assert.doesNotMatch(res.text, /\{\{/);
+  // glass: translucent white quads, no solid black backing
+  assert.match(res.text, /bgcolor="FFFFFF1C"/);
+  assert.doesNotMatch(res.text, /bgcolor="000000/);
+  // titles stacked: DAILY MAP EVENT above FLARE HUNT
+  assert.match(res.text, /text="\$sDAILY MAP EVENT"/);
+  assert.match(res.text, /text="\$sFLARE HUNT"/);
+  const tagY = Number(/id="tag"[^>]*posn="80 ([\d.]+)/.exec(res.text)[1]);
+  const titleY = Number(/id="title"[^>]*posn="80 ([\d.]+)/.exec(res.text)[1]);
+  assert.ok(tagY > titleY, 'tag must sit above title');
+  // every character must be ASCII, like the other manialinks
+  assert.equal(/[^\x00-\x7F]/.test(res.text), false);
+  // picks the language from the player profile
+  assert.match(res.text, /LocalUser\.Language/);
+  assert.match(res.text, /Lang == "pl" \|\| Lang == "PL"/);
+  assert.match(res.text, /L_s1h\.Value = "\$sSZUKAJ";/);
+  assert.match(res.text, /L_title\.Value = "\$sFLARE HUNT";/);
+});
+
+test('translations live in /flare.loc and cover every key per language', async () => {
+  const { env } = makeEnv();
+  const res = await call(env, '/flare.loc');
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/plain/);
+  assert.match(res.text, /^\[en\]$/m);
+  assert.match(res.text, /^\[pl\]$/m);
+  assert.equal(/[^\x00-\x7F]/.test(res.text), false);
+  const langs = res.text.split(/\r?\n\[/).slice(1).map(s => s.slice(0, 2));
+  assert.ok(langs.length >= 8);
+  const keys = ['tag', 'title', 's1h', 's1t', 's2h', 's2t', 's3h', 's3t', 's4h', 's4t', 'footer'];
+  const help = (await call(env, '/help.xml')).text;
+  for (const lang of langs) {
+    const m = new RegExp('\\[' + lang + '\\]\\r?\\n([\\s\\S]*?)(?:\\r?\\n\\[|$)').exec(res.text);
+    const map = Object.fromEntries(m[1].trim().split(/\r?\n/).filter(l => l && !l.startsWith('#')).map(l => {
+      const i = l.indexOf('=');
+      return [l.slice(0, i), l.slice(i + 1)];
+    }));
+    for (const k of keys) {
+      assert.ok(map[k] && map[k].length > 0, lang + ' missing ' + k);
+      if (lang !== 'en') assert.ok(help.includes('L_' + k + '.Value = "$s' + map[k] + '";'), 'help page missing ' + lang + '.' + k);
+    }
+  }
+});
+
+test('help page respects the owner lock and tm2020 skips LocalUser', async () => {
+  const { env } = makeEnv();
+  const tm = await call(env, '/help.xml?game=tm2020');
+  assert.equal(tm.status, 200);
+  assert.doesNotMatch(tm.text.slice(tm.text.indexOf('<script')), /LocalUser/);
+  assert.match(tm.text, /FLARE HUNT/);
+
+  const locked = makeEnv({ OWNER_KEY: 'sekret' });
+  assert.match((await call(locked.env, '/help.xml')).text, /FLARE-HUNT DEMO WORKER/);
+  assert.equal((await call(locked.env, '/help.xml?access=sekret')).status, 200);
+  assert.equal((await call(locked.env, '/flare.loc')).status, 403);
+});
