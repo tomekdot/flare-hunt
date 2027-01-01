@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<!-- Season leaderboard (current calendar month, all rounds summed) for its
-     own MediaTracker clip. Legacy syntax, ASCII only. -->
+<!-- Full-moon season leaderboard (claims between two NASA Full Moon
+     instants) for its own MediaTracker clip. Legacy syntax, ASCII only. -->
 <manialink>
   <frame posn="0 5 0">
     <quad posn="0 0 0" sizen="96 62" halign="center" valign="center" bgcolor="000000AA"/>
-    <label posn="0 27 2" sizen="88 4" halign="center" valign="center" text="$sFLARE HUNT - SEASON {{SEASON}}" textsize="2.2" textcolor="FFEE33"/>
+    <label posn="0 27 2" sizen="92 4" halign="center" valign="center" text="$sFULL MOON {{SEASON}}" textsize="2.3" textcolor="FFEE33"/>
     <label id="status" posn="0 -27 2" sizen="88 3" halign="center" valign="center" text="$sLOADING..." textsize="1.2" textcolor="CCCCCC"/>
     <label id="rank0" posn="-45 19.0 2" sizen="8 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFEE33"/>
     <label id="name0" posn="-36 19.0 2" sizen="42 4" halign="left" valign="center" text="" textsize="1.6" textcolor="FFEE33"/>
@@ -82,7 +82,7 @@ main() {
             Time.Value = "";
           }
         }
-        if (Total == 0) Status.Value = "$sNO SCORES THIS SEASON";
+        if (Total == 0) Status.Value = "$sNO SCORES THIS MOON";
         else Status.Value = "";
       } else {
         Status.Value = "$sNO CONNECTION";

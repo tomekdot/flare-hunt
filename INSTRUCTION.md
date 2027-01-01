@@ -126,15 +126,26 @@ points at the end of the line.
 
 Season and records (useful as extra board clips):
 
-- `<worker>/ml/season?quest=1` - current calendar month (UTC) ranking across all
-  daily rounds of that month, ordered by total points, completed runs, best
-  completion time. It is independent of the daily reset and starts over on the
-  first day of the next month.
+- `<worker>/ml/season?quest=1` - current full-moon season ranking. A season
+  starts at the exact UTC Full Moon instant and ends at the next Full Moon;
+  the NASA 2001-2100 table is bundled in `src/moon-data.js`. Points come from
+  claim timestamps inside that interval, ordered by total points, completed
+  runs and best completion time. It is independent of daily resets.
 - `<worker>/ml/records?quest=1` - all-time top 10 fastest completed runs from
   every round, with the run time and the `MM-DD` date. Never resets.
 - JSON: `/season?quest=1`, `/records?quest=1`; fixed-width tables with
   `&format=table`. Both pages read no player profile, so no `&game=tm2020` is
   needed on Trackmania 2020.
+
+Panel announcements:
+
+- The live panel polls `<worker>/event?quest=1&format=text` once per minute and
+  shows the active text in the bottom hint slot; claim flashes and finish times
+  have priority.
+- Add one with
+  `<worker>/events?quest=1&key=<RESET_TOKEN>&set=FULL%20MOON%20BONUS&hours=24`
+  (ASCII, max 64 chars; `hours` 1-720). List with `/events?quest=1`; clear with
+  `/events?quest=1&key=<RESET_TOKEN>&clear=1` or `&id=N`.
 
 A token can be claimed only once per player (`INSERT OR IGNORE` on
 `(quest, round, token, login)`), so a repeated trigger cannot inflate the score.

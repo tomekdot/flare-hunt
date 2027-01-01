@@ -78,10 +78,13 @@ main() {
   declare CMlQuad Scan9 = (Page.GetFirstChild("scan9") as CMlQuad);
   declare CHttpRequest NextReq = Null;
   declare CHttpRequest BoardReq = Null;
+  declare CHttpRequest EventReq = Null;
   declare CHttpRequest ClaimReq = Null;
   declare Boolean ClaimDone = {{CLAIM_DONE}};
   declare Integer LastNext = Now - 5000;
   declare Integer LastBoard = Now - 30000;
+  declare Integer LastEvent = Now - 60000;
+  declare Text EventText = "";
   declare Integer LastDone = -1;
   declare Integer LastProgress = Now;
   declare Boolean Idle = False;
@@ -211,10 +214,21 @@ main() {
         Http.Destroy(BoardReq);
         BoardReq = Null;
       }
+
+      // Owner announcements are independent of hunt polling, so they keep
+      // refreshing after the run is finished. One short line per minute.
+      if (HasLogin && EventReq == Null && (Now - LastEvent) >= 60000) {
+        LastEvent = Now;
+        EventReq = Http.CreateGet("{{API}}/event?quest={{QUEST}}{{KEY_QS}}&format=text", False);
+      }
+      if (EventReq != Null && EventReq.IsCompleted) {
+        if (EventReq.StatusCode == 200) EventText = TL::Trim(EventReq.Result);
+        Http.Destroy(EventReq);
+        EventReq = Null;
+      }
     }
 
     if (FlashUntil > 0 && Now >= FlashUntil) {
-      FlashLabel.Value = "$sFIND THE YELLOW FLARE";
       FlashUntil = 0;
     }
     if (Finished) {
@@ -223,6 +237,12 @@ main() {
         FlashLabel.Value = "$sFINISHED  " ^ FinishTime;
       } else {
         FlashLabel.Value = "$sALL FLARES FOUND";
+      }
+    } else if (FlashUntil == 0) {
+      if (EventText != "") {
+        FlashLabel.Value = "$s" ^ EventText;
+      } else {
+        FlashLabel.Value = "$sFIND THE YELLOW FLARE";
       }
     }
 

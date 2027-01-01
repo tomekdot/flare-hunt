@@ -32,6 +32,7 @@ import { seasonPage } from './pages/season.js';
 import { recordsPage } from './pages/records.js';
 import { helpPage } from './pages/help.js';
 import locText from './pages/flare.loc';
+import { moonSeasonAt } from './moon.js';
 
 const SAFE_LOGIN = /[^A-Za-z0-9._\-]/g;
 
@@ -105,12 +106,6 @@ function roundKey(env) {
   return hours >= 24 ? iso.slice(0, 10) : iso.slice(0, 13).replace('T', '-');
 }
 
-// A season is the calendar month (UTC) of the current round. Daily rounds
-// share the "YYYY-MM" prefix, so one month of scores is the season.
-function seasonKey(round) {
-  return String(round).slice(0, 7);
-}
-
 async function boardRows(env, quest, round) {
   const res = await env.DB.prepare(
     'SELECT login, name, points, started_at, completed_at FROM scores WHERE quest = ?1 AND round = ?2 ' +
@@ -126,27 +121,51 @@ async function boardRows(env, quest, round) {
   }));
 }
 
-// Season ranking: every round whose key starts with the season month,
-// summed per player. Primary: total flares found. Ties: more completed runs,
-// then the fastest completed run. Rounds and scores stay in D1, so this view
-// survives daily resets without any extra table.
+// Full-moon season ranking. Points are counted from claim timestamps, not
+// daily score rows, because a Full Moon can fall in the middle of a UTC day:
+// the season boundary must be exact to the minute. Completions and best times
+// come from score rows whose completion instant is inside the same interval.
 async function seasonRows(env, quest, season) {
-  const res = await env.DB.prepare(
-    'SELECT login, name, points, completed, best_seconds FROM (' +
-    '  SELECT login, MAX(name) AS name, SUM(points) AS points, ' +
-    '    SUM(CASE WHEN completed_at > 0 THEN 1 ELSE 0 END) AS completed, ' +
-    '    MIN(CASE WHEN completed_at > 0 THEN completed_at - started_at END) AS best_seconds ' +
-    '  FROM scores WHERE quest = ?1 AND round LIKE ?2 GROUP BY login' +
-    ') WHERE points > 0 ' +
-    'ORDER BY points DESC, completed DESC, (best_seconds IS NULL) ASC, best_seconds ASC, login ASC LIMIT 10'
-  ).bind(String(quest), season + '%').all();
-  return (res.results || []).map(r => ({
-    login: r.login,
-    name: r.name || r.login,
-    points: r.points,
-    completed: r.completed,
-    durationMs: r.best_seconds == null ? 0 : Math.max(0, r.best_seconds) * 1000
-  }));
+  const q = String(quest);
+  const [claimRes, doneRes, nameRes] = await Promise.all([
+    env.DB.prepare(
+      'SELECT login, COUNT(*) AS points FROM claims ' +
+      'WHERE quest = ?1 AND created_at >= ?2 AND created_at < ?3 GROUP BY login'
+    ).bind(q, season.startSec, season.endSec).all(),
+    env.DB.prepare(
+      'SELECT login, COUNT(*) AS completed, ' +
+      'MIN(completed_at - started_at) AS best_seconds FROM scores ' +
+      'WHERE quest = ?1 AND completed_at >= ?2 AND completed_at < ?3 GROUP BY login'
+    ).bind(q, season.startSec, season.endSec).all(),
+    env.DB.prepare(
+      'SELECT login, MAX(name) AS name FROM scores WHERE quest = ?1 GROUP BY login'
+    ).bind(q).all()
+  ]);
+
+  const done = new Map((doneRes.results || []).map(r => [r.login, r]));
+  const names = new Map((nameRes.results || []).map(r => [r.login, r.name]));
+  return (claimRes.results || [])
+    .map(r => {
+      const d = done.get(r.login);
+      const best = d && d.best_seconds != null ? Math.max(0, d.best_seconds) : null;
+      return {
+        login: r.login,
+        name: names.get(r.login) || r.login,
+        points: r.points,
+        completed: d ? d.completed : 0,
+        durationMs: best == null ? 0 : best * 1000,
+        bestSeconds: best
+      };
+    })
+    .filter(r => r.points > 0)
+    .sort((a, b) =>
+      b.points - a.points ||
+      b.completed - a.completed ||
+      (a.bestSeconds == null ? 1 : 0) - (b.bestSeconds == null ? 1 : 0) ||
+      (a.bestSeconds ?? 0) - (b.bestSeconds ?? 0) ||
+      a.login.localeCompare(b.login)
+    )
+    .slice(0, 10);
 }
 
 // All-time records: the 10 fastest completed runs across every round. Never
@@ -172,6 +191,22 @@ async function labelsFor(env, quest) {
   const map = {};
   for (const row of (res.results || [])) map[row.token] = row.label;
   return map;
+}
+
+// Panel events are short ASCII announcements scheduled by the map owner. The
+// live panel polls /event and shows the active line in its existing footer
+// slot; claim flashes and finish times still take priority.
+function cleanEventText(value) {
+  return asciiField(value, 64).trim();
+}
+
+async function activeEvents(env, quest, now) {
+  const res = await env.DB.prepare(
+    'SELECT id, title, starts_at, ends_at FROM events ' +
+    'WHERE quest = ?1 AND starts_at <= ?2 AND ends_at > ?2 ' +
+    'ORDER BY id DESC LIMIT 5'
+  ).bind(String(quest), now).all();
+  return res.results || [];
 }
 
 async function claimedTokens(env, quest, round, login) {
@@ -336,10 +371,13 @@ export default {
         '/next?quest=1&login=X&count=10    next flare (shared order in the round)\n' +
         '/next?...&format=text            fixed-width line for the panel\n' +
         '/ml/board?quest=1                daily top 10 for its own clip\n' +
-        '/ml/season?quest=1               season (month) top 10 for its own clip\n' +
+        '/ml/season?quest=1               full-moon season top 10 for its own clip\n' +
         '/ml/records?quest=1              all-time fastest runs for its own clip\n' +
-        '/season?quest=1                  JSON season ranking (calendar month, UTC)\n' +
+        '/season?quest=1                  JSON full-moon season ranking\n' +
         '/records?quest=1                 JSON all-time fastest completed runs\n' +
+        '/event?quest=1&format=text       active panel event line\n' +
+        '/events?quest=1                  JSON active events\n' +
+        '/events?quest=1&key=...&set=TEXT&hours=24   add a panel event\n' +
         '/help.xml                        how-to-play sign, localized from /flare.loc\n' +
         '/flare.loc                       translations used by /help.xml\n' +
         '/board?quest=1                   JSON leaderboard with completion time\n' +
@@ -379,7 +417,8 @@ export default {
     }
 
     if (p === '/ml/season') {
-      return new Response(seasonPage(url.origin, quest, access, seasonKey(round)), { headers: ML_HEADERS });
+      const season = moonSeasonAt();
+      return new Response(seasonPage(url.origin, quest, access, season.label), { headers: ML_HEADERS });
     }
 
     if (p === '/ml/records') {
@@ -510,7 +549,7 @@ export default {
     }
 
     if (p === '/season') {
-      const season = seasonKey(round);
+      const season = moonSeasonAt();
       const rows = await seasonRows(env, quest, season);
       if (url.searchParams.get('format') === 'table') {
         // name(16) seasonPoints(4) bestTime(5) per player, 25 chars.
@@ -518,7 +557,15 @@ export default {
           asciiField(r.name, 16, '--') + padNum(r.points, 4) +
           (r.completed > 0 ? mmss(r.durationMs / 1000) : '--:--')).join(''));
       }
-      return json({ quest, season, rows });
+      return json({
+        quest,
+        season: season.label,
+        seasonKind: season.kind,
+        startsAt: season.startSec,
+        endsAt: season.endSec,
+        nextFullMoonAt: season.nextFullMoonSec,
+        rows
+      });
     }
 
     if (p === '/records') {
@@ -530,6 +577,50 @@ export default {
           String(r.round).slice(5, 10)).join(''));
       }
       return json({ quest, rows });
+    }
+
+    if (p === '/event') {
+      const now = Math.floor(Date.now() / 1000);
+      const events = await activeEvents(env, quest, now);
+      const current = events[0];
+      if (url.searchParams.get('format') === 'text') {
+        return textLine(current ? cleanEventText(current.title) : '');
+      }
+      return json({ quest, now, event: current || null, events });
+    }
+
+    if (p === '/events') {
+      const now = Math.floor(Date.now() / 1000);
+      const setRaw = url.searchParams.get('set');
+      const clear = url.searchParams.get('clear') === '1';
+      if (setRaw === null && !clear) {
+        return json({ quest, now, events: await activeEvents(env, quest, now) });
+      }
+      const given = url.searchParams.get('key') || '';
+      const secret = env.RESET_TOKEN || '';
+      if (!secret || given !== secret) return new Response('forbidden', { status: 403 });
+
+      if (clear) {
+        const id = parseInt(url.searchParams.get('id') || '', 10);
+        if (Number.isInteger(id) && id > 0) {
+          await env.DB.prepare('DELETE FROM events WHERE quest = ?1 AND id = ?2').bind(String(quest), id).run();
+        } else {
+          await env.DB.prepare('DELETE FROM events WHERE quest = ?1').bind(String(quest)).run();
+        }
+        return json({ quest, cleared: true });
+      }
+
+      const title = cleanEventText(setRaw);
+      if (!title) return new Response('bad request: set', { status: 400 });
+      const hours = Math.max(1, Math.min(720, parseInt(url.searchParams.get('hours') || '24', 10) || 24));
+      const startsAt = Math.floor(Date.now() / 1000);
+      const endsAt = startsAt + hours * 3600;
+      const maxRow = await env.DB.prepare('SELECT COALESCE(MAX(id), 0) AS max_id FROM events WHERE quest = ?1').bind(String(quest)).first();
+      const id = (maxRow && maxRow.max_id ? Number(maxRow.max_id) : 0) + 1;
+      await env.DB.prepare(
+        'INSERT INTO events (quest, id, title, starts_at, ends_at, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)'
+      ).bind(String(quest), id, title, startsAt, endsAt, startsAt).run();
+      return json({ quest, saved: true, event: { id, title, starts_at: startsAt, ends_at: endsAt } });
     }
 
     if (p === '/labels') {

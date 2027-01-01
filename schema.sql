@@ -41,3 +41,15 @@ CREATE TABLE IF NOT EXISTS token_labels (
   label TEXT    NOT NULL,
   PRIMARY KEY (quest, token)
 );
+
+-- Owner-scheduled panel announcements. The live panel shows the newest active
+-- title in its footer slot; starts/ends are UTC epoch seconds.
+CREATE TABLE IF NOT EXISTS events (
+  quest      TEXT    NOT NULL,
+  id         INTEGER NOT NULL,
+  title      TEXT    NOT NULL,
+  starts_at  INTEGER NOT NULL,
+  ends_at    INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (quest, id)
+);

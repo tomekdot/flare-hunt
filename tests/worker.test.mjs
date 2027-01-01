@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeEnv, call, sleep, rows } from './helpers.mjs';
+import { moonSeasonAt } from '../src/moon.js';
 
 test('owner key locks the demo: no key gets notice or 403 and writes nothing', async () => {
   const { env, raw } = makeEnv({ OWNER_KEY: 'sekret' });
@@ -340,22 +341,41 @@ test('help page respects the owner lock and tm2020 skips LocalUser', async () =>
   assert.equal((await call(locked.env, '/flare.loc')).status, 403);
 });
 
-test('season ranking sums rounds of the month and keeps the best time', async () => {
+test('full-moon season boundaries switch at the NASA Full Moon minute', () => {
+  // NASA table: 2026-12-24 01:28 and 2027-01-22 12:17 UTC.
+  assert.equal(moonSeasonAt(Date.UTC(2027, 0, 22, 12, 17, 0) / 1000).label, '2027-01-22');
+  assert.equal(moonSeasonAt(Date.UTC(2027, 0, 22, 12, 16, 59) / 1000).label, '2026-12-24');
+  assert.equal(moonSeasonAt(Date.UTC(2026, 11, 24, 1, 28, 0) / 1000).label, '2026-12-24');
+});
+
+test('full-moon season counts claims inside the exact moon interval', async () => {
   const { env, raw } = makeEnv();
-  const season = new Date().toISOString().slice(0, 7);
-  const prev = new Date(Date.now() - 32 * 86400000).toISOString().slice(0, 7);
-  const ins = raw.prepare(
+  const season = moonSeasonAt();
+  const t = season.startSec + 3600;
+  const old = season.startSec - 86400;
+
+  const claim = raw.prepare(
+    'INSERT INTO claims (quest, round, token, login, created_at) VALUES (?,?,?,?,?)'
+  );
+  for (const token of [1, 2, 3]) claim.run('1', '2027-01-01', token, 'alice', t + token * 10);
+  for (const token of [1, 2]) claim.run('1', '2027-01-02', token, 'alice', t + 100 + token * 10);
+  for (const token of [1, 2, 3, 4, 5]) claim.run('1', '2027-01-01', token, 'bob', t + token * 10);
+  for (const token of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) claim.run('1', '2026-11-20', token, 'carol', old);
+
+  const score = raw.prepare(
     'INSERT INTO scores (quest, round, login, name, points, started_at, updated_at, completed_at) VALUES (?,?,?,?,?,?,?,?)'
   );
-  ins.run('1', season + '-01', 'alice', 'Alice', 3, 1000, 1000, 0);
-  ins.run('1', season + '-02', 'alice', 'Alice', 2, 2000, 2060, 2060);
-  ins.run('1', season + '-01', 'bob', 'Bob', 5, 1000, 1120, 1120);
-  ins.run('1', prev + '-15', 'carol', 'Carol', 10, 1000, 1050, 1050);
+  score.run('1', '2027-01-02', 'alice', 'Alice', 5, t + 1000, t + 1060, t + 1060);
+  score.run('1', '2027-01-01', 'bob', 'Bob', 5, t + 2000, t + 2120, t + 2120);
+  score.run('1', '2026-11-20', 'carol', 'Carol', 10, old, old + 50, old + 50);
 
   const res = await call(env, '/season?quest=1');
   assert.equal(res.status, 200);
   const data = JSON.parse(res.text);
-  assert.equal(data.season, season);
+  assert.equal(data.seasonKind, 'full-moon');
+  assert.equal(data.season, season.label);
+  assert.equal(data.startsAt, season.startSec);
+  assert.equal(data.endsAt, season.endSec);
   assert.deepEqual(data.rows.map(r => r.login), ['alice', 'bob']);
   assert.equal(data.rows[0].points, 5);
   assert.equal(data.rows[0].completed, 1);
@@ -369,8 +389,8 @@ test('season ranking sums rounds of the month and keeps the best time', async ()
 
   const ml = (await call(env, '/ml/season?quest=1')).text;
   assert.equal(ml.includes('{{'), false);
-  assert.match(ml, /FLARE HUNT - SEASON /);
-  assert.match(ml, new RegExp('FLARE HUNT - SEASON ' + season));
+  assert.match(ml, /FULL MOON /);
+  assert.match(ml, new RegExp('FULL MOON ' + season.label));
   assert.match(ml, /\/season\?quest=1&format=table/);
   assert.match(ml, /posn="/);
   assert.match(ml, /sizen="/);
@@ -421,4 +441,41 @@ test('season and records pages respect the owner lock and forward access', async
   assert.match(season.text, /\/season\?quest=1&access=sekret&format=table/);
   const records = await call(env, '/ml/records?quest=1&access=sekret');
   assert.match(records.text, /\/records\?quest=1&access=sekret&format=table/);
+});
+
+test('panel events can be scheduled, read by the panel, and cleared with the token', async () => {
+  const { env } = makeEnv({ RESET_TOKEN: 'event-key' });
+
+  assert.equal((await call(env, '/event?quest=1&format=text')).text, '');
+  assert.deepEqual(JSON.parse((await call(env, '/events?quest=1')).text).events, []);
+  assert.equal((await call(env, '/events?quest=1&set=Full%20Moon%20Bonus')).status, 403);
+
+  const add = await call(env, '/events?quest=1&key=event-key&set=Full%20Moon%20Bonus&hours=12');
+  assert.equal(add.status, 200);
+  const saved = JSON.parse(add.text);
+  assert.equal(saved.event.title, 'Full Moon Bonus');
+  assert.ok(saved.event.ends_at - saved.event.starts_at === 12 * 3600);
+
+  const line = await call(env, '/event?quest=1&format=text');
+  assert.equal(line.status, 200);
+  assert.equal(line.text, 'Full Moon Bonus');
+  const list = JSON.parse((await call(env, '/events?quest=1')).text);
+  assert.equal(list.events.length, 1);
+  assert.equal(list.events[0].title, 'Full Moon Bonus');
+
+  const panel = await call(env, '/flare.xml?quest=1&count=10');
+  assert.match(panel.text, /\/event\?quest=1&format=text/);
+  assert.match(panel.text, /EventText/);
+  assert.match(panel.text, /FIND THE YELLOW FLARE/);
+
+  assert.equal((await call(env, '/events?quest=1&key=event-key&clear=1')).status, 200);
+  assert.equal((await call(env, '/event?quest=1&format=text')).text, '');
+});
+
+test('event routes respect the owner lock', async () => {
+  const { env } = makeEnv({ OWNER_KEY: 'sekret', RESET_TOKEN: 'event-key' });
+  assert.equal((await call(env, '/events?quest=1')).status, 403);
+  assert.equal((await call(env, '/event?quest=1&format=text')).status, 403);
+  const panel = await call(env, '/flare.xml?quest=1&count=10&access=sekret');
+  assert.match(panel.text, /\/event\?quest=1&access=sekret&format=text/);
 });
